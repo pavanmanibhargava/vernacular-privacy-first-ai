@@ -1,134 +1,144 @@
 # Vernacular, Low-Bandwidth & Privacy-First Workflows
 
-> Offline-capable small language models (3B–8B) fine-tuned for regional languages, code-mixed speech and messy real-world records, running on consumer laptops and edge devices with no cloud dependency.
+> An offline Telugu voice and text assistant. You speak or type an alarm, calendar or list command in Telugu or mixed Telugu-English, and it saves a structured record on your laptop. After setup, it needs no internet.
 
 ![Status](https://img.shields.io/badge/status-in%20development-orange)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
+> **Status:** Work in progress (16 to 25 December 2026). Everything below describes the **planned** system. Results will be added once they are measured.
+
 ---
 
 ## 📌 Problem
 
-Most AI tools today assume English, fast internet and willingness to send data to a third-party cloud. That leaves out:
+Most voice assistants assume English, a fast internet connection and that you are happy to send your voice to a cloud server. Many Telugu speakers:
 
-- **Rural health workers** who record patient notes in Telugu, Hindi or mixed "Hinglish/Tenglish"
-- **Small businesses** that keep handwritten ledgers and voice notes, not clean databases
-- **Privacy-sensitive users** (clinics, NGOs, government offices) who cannot share data with external APIs
-- **Low-connectivity regions** where cloud API calls are slow, unreliable or too expensive
+- mix Telugu and English in one sentence ("repu morning 7 ki alarm pettu")
+- type Telugu in English letters as well as in Telugu script
+- have slow or unreliable internet
+- do not want their voice or personal plans to leave their device
 
-## 💡 Solution
+## 💡 Planned Solution
 
-A compact, open-source language model is **fine-tuned** on domain-specific, multilingual and structured-output data. It runs **locally** and turns messy input (voice notes, photos of handwritten forms, code-mixed text) into **predictable, structured records** (JSON), without internet access or recurring API costs.
+A small language model is **fine-tuned** to turn Telugu and code-mixed commands into a **predictable JSON record**. A ready-made speech model handles voice. Everything runs **locally** on a normal Windows laptop with no GPU.
 
+```text
+Voice -> ready-made speech model -> text --+
+                                           +-> fine-tuned text model -> JSON -> checks -> user edits -> saved
+Typed text --------------------------------+
 ```
- Voice note / Photo / Text  ──►  Local ASR / OCR  ──►  Fine-tuned SLM  ──►  Validated JSON record
-   (regional language)           (on-device)          (3B–8B, quantized)     (saved locally)
+
+Example input: `repu morning 7 ki alarm pettu` ("set an alarm for 7 tomorrow morning")
+
+```json
+{"intent": "alarm_set", "date_text": "repu", "time_text": "morning 7"}
 ```
 
-## ✨ Key Features
+The model only copies the words it heard ("repu" = tomorrow). Ordinary Python code, not the model, turns "repu" into a real date. The exact JSON fields will be fixed after studying the dataset labels.
 
-- 🗣️ **Vernacular-first**: supports regional languages and code-mixed input
-- 📴 **Offline**: runs fully on a laptop or edge device after setup
-- 🔒 **Privacy-first**: no data leaves the device
-- 🧾 **Structured output**: produces schema-validated JSON, not free-form text
-- 💸 **Low cost**: no per-request cloud API fees
-- ⚡ **Low latency**: quantized models (4-bit/8-bit) for fast CPU/GPU inference
+## ✨ Planned Features
 
-## 🏗️ Architecture
+- 🗣️ **Telugu and code-mixed input**: Telugu script, Telugu in English letters, and mixed Telugu-English
+- 🎙️ **Voice or typing**: speak a command or type it
+- ⏰ **Three kinds of commands**: alarms, calendar events and lists
+- 🚫 **Honest "unsupported" answers**: commands outside these three kinds get `"unsupported"` instead of a guess
+- ❓ **No invented details**: missing details (for example no time given) stay empty and the user is asked
+- ✏️ **User review**: the user can check and edit the record before it is saved
+- 📴 **Offline and private**: after setup, nothing leaves the laptop
 
-| Stage | Purpose | Candidate tools |
-|-------|---------|-----------------|
-| 1. Input capture | Voice, image or text input | Simple CLI / Streamlit UI |
-| 2. Speech-to-text | Transcribe regional speech | Whisper (small/medium), IndicWhisper |
-| 3. OCR | Read handwritten/printed forms | Tesseract, PaddleOCR |
-| 4. Language model | Extract fields into a schema | Fine-tuned Llama / Qwen / Gemma (3B–8B) |
-| 5. Validation | Check output against schema | Pydantic / JSON Schema |
-| 6. Storage | Save records locally | SQLite / CSV |
+## 🏗️ Planned Architecture
 
-## 🧠 Model Training Approach
+| Stage | Purpose | Tool (backup) |
+|-------|---------|---------------|
+| 1. Input | Voice or typed text | Streamlit app (Gradio) |
+| 2. Speech to text | Transcribe Telugu speech | Shruti Telugu, ready-made, not trained (Whisper-small Telugu) |
+| 3. Text model | Turn the command into JSON | Fine-tuned Gemma 4 E2B (Qwen3.5 2B or 4B) |
+| 4. Checks | Validate the JSON, turn "repu" into a date | Plain Python |
+| 5. Review | User confirms or edits the record | Streamlit app |
+| 6. Storage | Save records on the laptop | Local file |
 
-1. **Base model**: open-weight SLM in the 3B–8B range
-2. **Dataset**: multilingual + code-mixed examples paired with target JSON outputs
-3. **Fine-tuning**: parameter-efficient fine-tuning (LoRA / QLoRA) using Hugging Face `transformers` + `peft`
-4. **Quantization**: convert to GGUF (4-bit/8-bit) for local inference via `llama.cpp` or Ollama
-5. **Evaluation**: field-level accuracy, JSON validity rate, latency on CPU
+## 🧠 Planned Training Approach
+
+1. **Base model**: Gemma 4 E2B, a small open-weight model
+2. **Data**: the Telugu (te-IN) part of Amazon's MASSIVE dataset, keeping only alarm, calendar and list commands, plus extra examples in English letters and mixed Telugu-English
+3. **Fine-tuning**: QLoRA with Unsloth on a free Kaggle GPU (Google Colab as backup). Only the text model is trained.
+4. **Running locally**: convert to a 4-bit GGUF file and run it with `llama.cpp` on the CPU, also testing the Vulkan backend on Intel Iris Xe
+5. **Fair testing**: final test data (MASSIVE test split and held-out friends' messages) is never used for training or tuning
+
+## 📊 Results
+
+_To be measured._ Three versions will be compared: the untrained model, version 1 (trained on Telugu script) and version 2 (also trained on English-letter and mixed text).
+
+| Measure | Untrained | v1 | v2 |
+|---|---|---|---|
+| Correct action (intent) | TBM | TBM | TBM |
+| Correct details (per field) | TBM | TBM | TBM |
+| Invented values in fields that should be empty | TBM | TBM | TBM |
+
+Each will be reported separately for: MASSIVE Telugu-script test data, typed messages from friends, and voice clips from friends.
+
+Also to be measured: speech word error rate, peak RAM, seconds per command, and a demo with Wi-Fi turned off.
+
+Test laptop: Windows, Intel i5-1155G7, 12 GB RAM, Intel Iris Xe graphics, no NVIDIA GPU.
 
 ## 🛠️ Tech Stack
 
-- **Language**: Python 3.10+
-- **ML**: PyTorch, Hugging Face Transformers, PEFT, Datasets
-- **Inference**: llama.cpp / Ollama
-- **Speech & OCR**: Whisper, Tesseract / PaddleOCR
-- **Validation**: Pydantic
-- **UI (optional)**: Streamlit
+- **Language**: Python
+- **Training**: Unsloth, Hugging Face Transformers, PEFT, Datasets (on Kaggle)
+- **Inference**: llama.cpp (4-bit GGUF)
+- **Speech**: Shruti Telugu (backup: Whisper-small Telugu)
+- **App**: Streamlit
 
 ## 📁 Project Structure
 
-```
+```text
 vernacular-privacy-first-ai/
 ├── data/
-│   ├── raw/              # original samples (not committed if sensitive)
-│   └── processed/        # cleaned training data
-├── notebooks/            # experiments and EDA
-├── src/
-│   ├── asr/              # speech-to-text
-│   ├── ocr/              # image-to-text
-│   ├── model/            # fine-tuning and inference
-│   ├── schemas/          # output JSON schemas
-│   └── app.py            # entry point
+│   ├── raw/          # downloaded MASSIVE files (not committed)
+│   ├── processed/    # filtered alarm, calendar and list data
+│   └── friends/      # friends' voice clips and messages (private, not committed)
+├── models/           # model files (not committed)
+├── notebooks/        # Kaggle training notebooks
+├── scripts/          # one-off scripts, e.g. downloading data
+├── src/              # app, speech, text model and checks code
+├── results/          # scores and charts
 ├── tests/
 ├── requirements.txt
-├── .gitignore
-├── LICENSE
 └── README.md
 ```
 
 ## 🚀 Getting Started
 
-```bash
-# 1. Clone the repository
+_Setup instructions will be completed as the project is built._
+
+```powershell
 git clone https://github.com/pavanmanibhargava/vernacular-privacy-first-ai.git
 cd vernacular-privacy-first-ai
-
-# 2. Create a virtual environment
-python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
-
-# 3. Install dependencies
+python -m venv .venv
+.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-
-# 4. Run the app (once implemented)
-python src/app.py
 ```
 
 ## 🗺️ Roadmap
 
-- [ ] Define target use case and output schema (e.g., patient visit record)
-- [ ] Collect / create a small multilingual dataset
-- [ ] Baseline: run a pre-trained SLM with prompting only
-- [ ] Fine-tune with LoRA / QLoRA
-- [ ] Add Whisper-based voice input
-- [ ] Add OCR for handwritten forms
-- [ ] Quantize and benchmark on a CPU-only laptop
-- [ ] Build a simple offline UI
-- [ ] Write evaluation report
+- [ ] Download MASSIVE Telugu; run the untrained model and the speech model on the laptop
+- [ ] Filter to alarm, calendar and list commands; fix the JSON format
+- [ ] Write scoring code; score the untrained model
+- [ ] Train and score version 1 (Telugu script)
+- [ ] Collect and label friends' voice clips and messages (with their permission)
+- [ ] Add English-letter and mixed data; train and score version 2
+- [ ] Run v2 on the laptop; measure memory and speed; connect voice
+- [ ] Build the app with an edit button; run the final tests once
+- [ ] Charts, results and a Wi-Fi-off demo video
 
-## 📊 Results
+## 🙏 Acknowledgements
 
-_To be added after experiments: accuracy, JSON validity rate, latency and memory usage._
-
-## 🌍 Impact
-
-Brings reliable AI decision support to rural healthcare workers, local small businesses and privacy-sensitive communities that English-only cloud AI excludes, helping close the digital divide.
-
-## 🤝 Contributing
-
-Contributions, issues and suggestions are welcome. Please open an issue first to discuss what you'd like to change.
+This project uses the **MASSIVE** dataset by Amazon (FitzGerald et al., 2022), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source: [github.com/alexa/massive](https://github.com/alexa/massive).
 
 ## 📄 License
 
-This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
+The code in this project is licensed under the MIT License. See [LICENSE](LICENSE) for details. Datasets and models keep their own licences.
 
 ## 👤 Author
 

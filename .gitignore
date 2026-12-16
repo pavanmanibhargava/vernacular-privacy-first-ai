@@ -221,3 +221,26 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ---------------------------------------------------------------
+# Project-specific rules
+# ---------------------------------------------------------------
+
+# Model files: too large for git (GBs), and can be re-downloaded or rebuilt
+*.gguf
+*.safetensors
+models/
+
+# Audio files: large, and friends' voices are private
+*.wav
+*.mp3
+*.m4a
+*.ogg
+*.opus
+*.flac
+*.aac
+
+# Data: raw downloads can be re-downloaded by script;
+# friends' recordings and messages are private and must never be published
+data/raw/
+data/friends/
