@@ -92,4 +92,27 @@ Also report speech word error rate, peak RAM, seconds per command, and a Wi-Fi-o
 
 Update this at the end of each day.
 
-- Day 1:
+- Day 1 (16 Dec): all three "finished when" checks pass.
+  - **MASSIVE te-IN** downloaded from Amazon's raw archive (`scripts/download_massive.py`):
+    11,514 train / 2,033 dev / 2,974 test = 16,521. Alarm 550, calendar 2,370, lists 793
+    = 3,713 rows (22.5%), 9 intents. Alarm is small (390 train). Some labels are wrong
+    (questions labelled `calendar_set`). Slot names vary (`drink_type` for a list item)
+    and keep grammar endings (కాఫీని). Everything is Telugu script: no English-letter data.
+    Some sentences appear in more than one split: exclude those from training.
+  - **Gemma 4 E2B, untrained** (`unsloth/gemma-4-E2B-it-GGUF`, Q4_K_M, 3.11 GB) on llama.cpp
+    b13364 CPU build: prompt 133.5 tok/s, generation 10.9 tok/s. It found రేపు and ఉదయం 7.
+    3 problems: (1) intent `set_alarm`, not MASSIVE's `alarm_set`: list the allowed intents
+    in the prompt; (2) wrapped the JSON in a ```json block despite "JSON only": scorer must
+    strip it or count it as a format error; (3) kept the ending in `time_text` ("ఉదయం 7 కి"):
+    Day 2 format must decide on endings. (Also: `llama-cli --version` crashes in this build.)
+  - **Shruti Telugu** (`udgamlabs/Shruti-ONNX`, `te/onnx`, 32 MB, Apache-2.0) runs on Windows
+    via onnxruntime (`scripts/transcribe_clip.py`). 7.04 s test clip: 0.4-0.9 s to transcribe,
+    3.5-5.8 s to load once. Auto language detection picked English and wrote English letters,
+    so the language is always forced to Telugu. Result: "రేబు ఉదయం ఏడింటికి alarm పెట్టు":
+    one error, రేబు for రేపు (b for p). The text model must tolerate such speech errors.
+  - **Kaggle QLoRA smoke test** (`notebooks/day1_smoke_train.ipynb`): Gemma 4 E2B in 4-bit,
+    LoRA r=16, alpha=16, 25.3M of 5.15B weights trained (0.49%). 20 train examples, 30 steps:
+    loss 3.5 to 0.08 in 77 s. Unsloth switched to float32 on the T4 (Gemma 4 cannot use
+    float16, and T4 has no bfloat16): slower and more memory on the full run. The 3 training
+    sentences asked back matched their labels exactly: it memorised the training data, which
+    only proves the pipeline works.
