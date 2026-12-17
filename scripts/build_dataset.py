@@ -7,9 +7,11 @@ Output: one JSON object per line:
 Run from the project root:
     python scripts/build_dataset.py
 
-item_text is left null here; it is filled in a separate, reviewed labelling step.
+item_text comes from the hand-reviewed data/labels/item_suggestions.csv
+(column final_item; "none" becomes null). See docs/schema.md section 6.
 """
 
+import csv
 import json
 import random
 import re
@@ -20,6 +22,8 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 RAW_PATH = PROJECT_ROOT / "data" / "raw" / "massive" / "te-IN.jsonl"
 OUT_DIR = PROJECT_ROOT / "data" / "processed"
+ITEM_LABELS_PATH = PROJECT_ROOT / "data" / "labels" / "item_suggestions.csv"
+ITEM_INTENTS = ("lists_createoradd", "lists_remove")  # the intents that name an item
 
 SPLITS = ("train", "dev", "test")
 IN_SCOPE = ("alarm", "calendar", "lists")
@@ -81,6 +85,36 @@ def convert_output(row: dict, stats: Counter) -> dict:
     return output
 
 
+def load_item_labels() -> dict[str, str | None]:
+    """Read the reviewed final_item column: id -> item words, or None for "none"."""
+    labels = {}
+    # utf-8-sig reads the file whether or not it starts with Excel's BOM marker
+    with ITEM_LABELS_PATH.open(encoding="utf-8-sig", newline="") as f:
+        for row in csv.DictReader(f):
+            final = row["final_item"].strip()
+            if not final:
+                sys.exit(f"{row['id']}: final_item is empty; review it first")
+            labels[row["id"]] = None if final == "none" else final
+    return labels
+
+
+def add_item_labels(out: dict, labels: dict, stats: Counter) -> None:
+    """Put the reviewed item into item_text for every lists_createoradd/remove row."""
+    used = set()
+    for split in SPLITS:
+        for row in out[split]:
+            if row["output"]["intent"] not in ITEM_INTENTS:
+                continue
+            if row["id"] not in labels:
+                sys.exit(f"{row['id']}: no reviewed item label in {ITEM_LABELS_PATH.name}")
+            row["output"]["item_text"] = labels[row["id"]]
+            used.add(row["id"])
+            stats[f"item_text {'filled' if labels[row['id']] else 'null'} ({split})"] += 1
+    unused = set(labels) - used
+    if unused:  # a label for a row that is no longer in the data means something drifted
+        sys.exit(f"{len(unused)} item labels match no row, e.g. {sorted(unused)[:3]}")
+
+
 def sample_unsupported(rows: list[dict], split: str, n: int, banned_texts: set) -> list[dict]:
     """Pick n rows from out-of-scope scenarios, spread evenly across scenarios."""
     rng = random.Random(f"{SEED}-{split}")  # fixed seed, different stream per split
@@ -134,6 +168,8 @@ def main() -> None:
     for split in SPLITS:
         banned = held_out_texts if split == "train" else set()
         out[split] += sample_unsupported(rows, split, UNSUPPORTED_PER_SPLIT[split], banned)
+
+    add_item_labels(out, load_item_labels(), stats)
 
     # Check: every field value is copied from the sentence (the "_text" promise)
     for split in SPLITS:

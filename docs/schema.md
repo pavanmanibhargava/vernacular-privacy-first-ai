@@ -85,10 +85,14 @@ second, so every extra `"x": null` costs time.
 ## 6. `item_text` labelling
 
 MASSIVE almost never labels list items ("షాపింగ్ జాబితాకు **పాలు** జోడించాను" only tags
-షాపింగ్). So `item_text` is `null` after the build and is filled in a separate step:
+షాపింగ్). So `item_text` comes from a separate, hand-reviewed file:
 
 - For `lists_createoradd` and `lists_remove` rows, the untrained Gemma suggests the item,
-  copied from the sentence. A person reviews and corrects every suggestion.
+  copied from the sentence (`scripts/suggest_items.py`). A person reviews and corrects
+  every suggestion in `data/labels/item_suggestions.csv`, column `final_item`.
+- `scripts/build_dataset.py` reads `final_item` into `item_text`; `none` becomes `null`.
+  Every lists_createoradd/lists_remove row must have a reviewed label, or the build stops.
+- `lists_query` rows read a list, they do not name an item, so `item_text` stays `null`.
 - Train: reviewed suggestions become training labels.
 - Dev and test: reviewed suggestions become **scoring labels only**. Dev and test are
   never used for training, prompt examples or tuning.
