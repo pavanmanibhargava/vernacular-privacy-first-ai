@@ -134,7 +134,7 @@ pip install -r requirements.txt
 
 ## 🙏 Acknowledgements
 
-This project uses the **MASSIVE** dataset by Amazon (FitzGerald et al., 2022), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source: [github.com/alexa/massive](https://github.com/alexa/massive).
+This project uses the **MASSIVE** dataset by Amazon (FitzGerald et al., 2022), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source: [github.com/alexa/massive](https://github.com/alexa/massive). The files in `data/processed/` are modified: filtered to te-IN alarm, calendar and list commands plus a sample of other commands, and converted to this project's format (see [docs/schema.md](docs/schema.md)).
 
 ## 📄 License
 
