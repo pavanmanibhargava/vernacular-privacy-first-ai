@@ -116,3 +116,27 @@ Update this at the end of each day.
     float16, and T4 has no bfloat16): slower and more memory on the full run. The 3 training
     sentences asked back matched their labels exactly: it memorised the training data, which
     only proves the pipeline works.
+- Day 2 (17 Dec): clean dataset ready. Friends not messaged yet.
+  - **Format** (`docs/schema.md`): `intent` + `_text` fields copied from the sentence.
+    Alarm: date/time/repeat. Calendar: those + event/people/place. Lists: list/item.
+    Every field of the intent's group is always present, `null` when not said.
+    Unsupported is `{"intent": "unsupported"}` only. Endings (కి, ని) are kept as labelled:
+    normal code strips them later. MASSIVE slots are merged into fields
+    (time + timeofday -> `time_text`); slots outside the intent's group and 20 rare slot
+    types are dropped. This also fixes Day 1 problem (3).
+  - **Dataset** (`scripts/build_dataset.py` -> `data/processed/`): train 2,987, dev 526,
+    test 740. 30 train rows dropped because the same sentence is in dev or test.
+    Unsupported: 400 / 70 / 100 rows sampled evenly from the 15 other scenarios (seed 0);
+    dev and test unsupported rows are for scoring only. 92 values (~3%) are not exact
+    copies of the sentence because pieces were joined.
+  - **item_text** (MASSIVE does not label list items): untrained Gemma suggested the item
+    for all 489 lists_createoradd / lists_remove rows (`scripts/suggest_items.py`). Prompt
+    alone: 6/20 right, it never said "none". A code filter (list words, vague words,
+    overlap with list_text) raised it to 17/20. Then a Gemini pass and my own review of
+    every row in `data/labels/item_suggestions.csv`: 166 items, 323 none, 99 suggestions
+    changed. The build reads `final_item` into `item_text` and stops if a label is missing.
+    Train labels 114 items / 222 none; dev and test labels are for scoring only.
+  - **Still open:** send `docs/friend_situations.md` to friends and get their permission;
+    known MASSIVE label errors (questions labelled `calendar_set`) are left as they are
+    for now; all data is still Telugu script (English-letter and mixed data comes on Day 6).
+    Next: Day 3 scoring code and untrained-model baseline.
