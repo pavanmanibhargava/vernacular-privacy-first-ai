@@ -1,0 +1,154 @@
+{
+  "run_name": "baseline_zeroshot",
+  "gold_file": "results/gold_dev100.jsonl",
+  "predictions_file": "results/preds_zeroshot.jsonl",
+  "rows": 100,
+  "json_parse": {
+    "count": 100,
+    "total": 100,
+    "rate": 1.0
+  },
+  "parse_failures": 0,
+  "intent_accuracy": {
+    "count": 84,
+    "total": 100,
+    "rate": 0.84
+  },
+  "unsupported_accuracy": {
+    "count": 11,
+    "total": 13,
+    "rate": 0.8461538461538461
+  },
+  "field_match": {
+    "date_text": {
+      "count": 42,
+      "total": 54,
+      "rate": 0.7777777777777778
+    },
+    "time_text": {
+      "count": 42,
+      "total": 54,
+      "rate": 0.7777777777777778
+    },
+    "repeat_text": {
+      "count": 53,
+      "total": 54,
+      "rate": 0.9814814814814815
+    },
+    "event_text": {
+      "count": 15,
+      "total": 43,
+      "rate": 0.3488372093023256
+    },
+    "people_text": {
+      "count": 35,
+      "total": 43,
+      "rate": 0.813953488372093
+    },
+    "place_text": {
+      "count": 41,
+      "total": 43,
+      "rate": 0.9534883720930233
+    },
+    "list_text": {
+      "count": 11,
+      "total": 19,
+      "rate": 0.5789473684210527
+    },
+    "item_text": {
+      "count": 18,
+      "total": 19,
+      "rate": 0.9473684210526315
+    }
+  },
+  "field_match_when_said": {
+    "date_text": {
+      "count": 18,
+      "total": 28,
+      "rate": 0.6428571428571429
+    },
+    "time_text": {
+      "count": 7,
+      "total": 18,
+      "rate": 0.3888888888888889
+    },
+    "repeat_text": {
+      "count": 1,
+      "total": 2,
+      "rate": 0.5
+    },
+    "event_text": {
+      "count": 7,
+      "total": 26,
+      "rate": 0.2692307692307692
+    },
+    "people_text": {
+      "count": 2,
+      "total": 10,
+      "rate": 0.2
+    },
+    "place_text": {
+      "count": 2,
+      "total": 4,
+      "rate": 0.5
+    },
+    "list_text": {
+      "count": 2,
+      "total": 7,
+      "rate": 0.2857142857142857
+    },
+    "item_text": {
+      "count": 2,
+      "total": 3,
+      "rate": 0.6666666666666666
+    }
+  },
+  "invented_overall": {
+    "count": 19,
+    "total": 287,
+    "rate": 0.06620209059233449
+  },
+  "invented": {
+    "date_text": {
+      "count": 3,
+      "total": 34,
+      "rate": 0.08823529411764706
+    },
+    "time_text": {
+      "count": 2,
+      "total": 45,
+      "rate": 0.044444444444444446
+    },
+    "repeat_text": {
+      "count": 0,
+      "total": 63,
+      "rate": 0.0
+    },
+    "event_text": {
+      "count": 11,
+      "total": 24,
+      "rate": 0.4583333333333333
+    },
+    "people_text": {
+      "count": 0,
+      "total": 42,
+      "rate": 0.0
+    },
+    "place_text": {
+      "count": 0,
+      "total": 48,
+      "rate": 0.0
+    },
+    "list_text": {
+      "count": 3,
+      "total": 13,
+      "rate": 0.23076923076923078
+    },
+    "item_text": {
+      "count": 0,
+      "total": 18,
+      "rate": 0.0
+    }
+  },
+  "extra_values": 2
+}

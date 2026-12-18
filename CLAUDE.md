@@ -140,3 +140,52 @@ Update this at the end of each day.
     known MASSIVE label errors (questions labelled `calendar_set`) are left as they are
     for now; all data is still Telugu script (English-letter and mixed data comes on Day 6).
     Next: Day 3 scoring code and untrained-model baseline.
+- Day 3 (18 Dec): first real scores. Scorer and untrained-model baseline done.
+  - **Scorer** (`scripts/score.py`, 5 tests in `tests/test_score.py`): a parse failure counts
+    as a wrong intent. Fields are compared only on rows with the right intent. "When said"
+    = only rows where gold has a value: use it to judge fields, because an always-null model
+    would score high on the plain match. Invented values are counted on every row that parses.
+  - **Baseline** (`scripts/run_baseline.py`): untrained Gemma 4 E2B Q4_K_M, CPU, temperature 0,
+    100 dev rows (seed 0, same intent mix as dev, 13 unsupported). Test split never read.
+    Zero-shot = prompt with format and allowed intents. 3-shot = same prompt + 3 train examples
+    (alarm massive-4717, calendar massive-6844, unsupported massive-874).
+    Files: `results/gold_dev100.jsonl`, `results/preds_*.jsonl`, `results/baseline_*.json`.
+
+    | Overall | Zero-shot | 3-shot |
+    |---|---|---|
+    | JSON parse rate | 100% (100/100) | 100% (100/100) |
+    | Intent accuracy | 84.0% (84/100) | 75.0% (75/100) |
+    | Unsupported accuracy | 84.6% (11/13) | 92.3% (12/13) |
+    | Invented values (lower is better) | 6.6% (19/287) | 3.1% (9/287) |
+    | Extra values | 2 | 1 |
+    | Seconds per row: mean / median / max | 4.7 / 5.1 / 14.9 | 3.6 / 3.0 / 11.1 |
+
+    | Field match when said | Zero-shot | 3-shot |
+    |---|---|---|
+    | date_text | 64.3% (18/28) | 62.5% (15/24) |
+    | time_text | 38.9% (7/18) | 29.4% (5/17) |
+    | repeat_text | 50.0% (1/2) | 100% (1/1) |
+    | event_text | 26.9% (7/26) | 42.1% (8/19) |
+    | people_text | 20.0% (2/10) | 14.3% (1/7) |
+    | place_text | 50.0% (2/4) | 33.3% (1/3) |
+    | list_text | 28.6% (2/7) | 28.6% (2/7) |
+    | item_text | 66.7% (2/3) | 33.3% (1/3) |
+
+    Small counts, and the two field columns cover different rows (each version got different
+    intents right), so treat them as rough. Times leave out loading the model and reading
+    the fixed prompt.
+  - **Mistake patterns:**
+    1. Day 1 format problems are gone: no code fences, every intent name is an allowed one.
+    2. 3-shot says "unsupported" too often: on 11 real commands, against 5 for zero-shot.
+       Perhaps because 1 of its 3 examples is unsupported. Part of the 9-point intent gap
+       could be chance (100 rows).
+    3. Zero-shot sometimes translates instead of copying ("today", "10 AM", "daily"). Values
+       that are not exact copies: 32 of 112 zero-shot, 11 of 92 3-shot.
+    4. Many field misses are close: about half overlap the right answer (పెళ్లి for పెళ్లిని).
+       Exact match counts them as fully wrong.
+    5. Some labels are the problem: MASSIVE includes గంటలకు in the time only sometimes, and
+       misses some real events, so a few "invented" values are reasonable. This will also
+       limit the trained model's score.
+  - **Still open:** friends' samples (Day 5).
+    Next: Day 4, train version 1 and score it on the same 100 dev rows. Compare with zero-shot
+    for intent and with 3-shot for invented values.
