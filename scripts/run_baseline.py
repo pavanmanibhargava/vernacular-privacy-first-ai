@@ -17,6 +17,10 @@ Run from the project root:
 Then score each version:
     python scripts/score.py results/gold_dev100.jsonl results/preds_zeroshot.jsonl --run-name baseline_zeroshot
     python scripts/score.py results/gold_dev100.jsonl results/preds_3shot.jsonl --run-name baseline_3shot
+
+To test a trained model, give its GGUF and a short name. It gets the zero-shot prompt only,
+on the same 100 rows, and its answers go to results/preds_<name>.jsonl:
+    python scripts/run_baseline.py --model D:/models/v1/gemma-4-E2B-v1-Q4_K_M.gguf --name v1
 """
 
 import argparse
@@ -138,7 +142,7 @@ def load_done(path: Path, prompt_id: str) -> set[str]:
     return {r["id"] for r in good}
 
 
-def start_server() -> subprocess.Popen:
+def start_server(model: str = MODEL) -> subprocess.Popen:
     """Start llama-server and wait until the model is loaded."""
     with socket.socket() as s:
         if s.connect_ex((HOST, PORT)) == 0:
@@ -147,7 +151,7 @@ def start_server() -> subprocess.Popen:
     log_path = Path(tempfile.gettempdir()) / "llama_server_baseline.log"
     with log_path.open("w", encoding="utf-8") as log:
         proc = subprocess.Popen(
-            [LLAMA_SERVER, "-m", MODEL, "--host", HOST, "--port", str(PORT),
+            [LLAMA_SERVER, "-m", model, "--host", HOST, "--port", str(PORT),
              "-c", "4096", "-np", "1", "--reasoning", "off", "--no-webui"],
             stdout=log, stderr=subprocess.STDOUT,
         )
@@ -208,7 +212,13 @@ def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, help="only the first N of the 100 rows")
+    parser.add_argument("--model", default=MODEL, help="another GGUF file; needs --name")
+    parser.add_argument("--name", help="with --model: save answers as results/preds_<name>.jsonl")
     args = parser.parse_args()
+    if (args.model != MODEL) != bool(args.name):
+        parser.error("use --model and --name together")
+    if not Path(args.model).is_file():
+        parser.error(f"model file not found: {args.model}")
 
     RESULTS_DIR.mkdir(exist_ok=True)
     rows = pick_sample(load_rows(DEV_PATH), SAMPLE_SIZE)
@@ -217,15 +227,19 @@ def main() -> None:
     rows = rows[: args.limit]
 
     versions = build_messages()
+    if args.name:
+        if args.name in versions:
+            parser.error(f"--name {args.name} is already used for the untrained model")
+        versions = {args.name: versions["zeroshot"]}
     # A short fingerprint of everything that shapes the answers, so a rerun after a prompt
     # change cannot mix old and new answers in one file
-    prompt_ids = {name: hashlib.sha256(json.dumps([messages, MODEL, MAX_TOKENS]).encode()).hexdigest()[:12]
+    prompt_ids = {name: hashlib.sha256(json.dumps([messages, args.model, MAX_TOKENS]).encode()).hexdigest()[:12]
                   for name, messages in versions.items()}
     done = {name: load_done(RESULTS_DIR / f"preds_{name}.jsonl", prompt_ids[name]) for name in versions}
 
     if any(r["id"] not in done[name] for name in versions for r in rows):
         print("Starting llama-server (loading the model)...", flush=True)
-        server = start_server()
+        server = start_server(args.model)
         try:
             for name, messages in versions.items():
                 run_version(name, messages, prompt_ids[name], rows, done[name])

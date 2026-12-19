@@ -189,3 +189,64 @@ Update this at the end of each day.
   - **Still open:** friends' samples (Day 5).
     Next: Day 4, train version 1 and score it on the same 100 dev rows. Compare with zero-shot
     for intent and with 3-shot for invented values.
+- Day 4 (19 Dec): version 1 trained and scored. It beats the untrained model.
+  - **Training** (`notebooks/day4_train_v1.ipynb`, Kaggle T4, 1 h 8 min): QLoRA on Gemma 4 E2B in
+    4-bit, r=16, alpha=16, lr 2e-4, batch 8 (2 x 4), seed 0, float32. 2,987 train rows, 2 epochs =
+    748 steps. Max length 512, not 256: the system prompt alone is 380 tokens and the longest
+    example is 508. Same prompt as the zero-shot baseline; only the JSON answer is learned.
+    Dev loss on 200 dev rows that leave out the 100 scored rows.
+
+    | Step | Epoch | Train loss | Dev loss |
+    |---|---|---|---|
+    | 100 | 0.27 | 0.1125 | 0.0436 |
+    | 200 | 0.54 | 0.0370 | 0.0417 |
+    | 300 | 0.80 | 0.0376 | 0.0325 |
+    | 400 | 1.07 | 0.0295 | 0.0296 |
+    | 500 | 1.34 | 0.0230 | 0.0274 |
+    | 600 | 1.61 | 0.0227 | 0.0271 |
+    | **700 (best, kept)** | 1.87 | 0.0203 | **0.0269** |
+    | 748 | 2.00 | 0.0195 | 0.0270 |
+
+    Dev loss is almost flat after step 500, so 2 epochs looks like enough.
+    The Q4_K_M export worked: 3.43 GB, at `D:\models\v1\`, outside the repo (never commit it).
+  - **Scores** on the same 100 dev rows and prompt as Day 3
+    (`scripts/run_baseline.py --model ... --name v1`; `results/preds_v1.jsonl`, `results/v1.json`,
+    `results/day4_loss_table.csv`):
+
+    | | Untrained zero-shot | Untrained 3-shot | v1 |
+    |---|---|---|---|
+    | Whole answer right (intent and every field) | 37% | 39% | **68%** |
+    | JSON parse rate | 100% | 100% | 100% |
+    | Intent accuracy | 84% | 75% | **88%** |
+    | Unsupported accuracy | 84.6% (11/13) | 92.3% (12/13) | 92.3% (12/13) |
+    | Invented values (lower is better) | 6.6% (19/287) | 3.1% (9/287) | **2.1%** (6/287) |
+    | Extra values | 2 | 1 | 0 |
+    | Seconds per row: mean / median / max | 4.7 / 5.1 / 14.9 | 3.6 / 3.0 / 11.1 | 5.4 / 5.3 / 18.3 |
+    | date_text when said | 64.3% (18/28) | 62.5% (15/24) | 96.3% (26/27) |
+    | time_text when said | 38.9% (7/18) | 29.4% (5/17) | 73.7% (14/19) |
+    | repeat_text when said | 50.0% (1/2) | 100% (1/1) | 66.7% (2/3) |
+    | event_text when said | 26.9% (7/26) | 42.1% (8/19) | 68.0% (17/25) |
+    | people_text when said | 20.0% (2/10) | 14.3% (1/7) | 77.8% (7/9) |
+    | place_text when said | 50.0% (2/4) | 33.3% (1/3) | 33.3% (1/3) |
+    | list_text when said | 28.6% (2/7) | 28.6% (2/7) | 71.4% (5/7) |
+    | item_text when said | 66.7% (2/3) | 33.3% (1/3) | 100% (3/3) |
+
+    "Whole answer right" was counted separately; `score.py` does not report it yet.
+    The intent gain over zero-shot is small (9 rows fixed, 5 newly wrong), so it could partly
+    be chance. Against 3-shot it is clear (14 fixed, 1 newly wrong).
+    **v1 speed was measured with low RAM** (1.1 GB free just before the run), which probably
+    slowed it. Do not report it: time it again with other programs closed.
+  - **v1's 5 mistake types** (32 wrong rows, sorted by hand; a row can have more than one):
+    1. Right detail, wrong edges, 13 rows: label `ఉదయం ఎనిమిది`, v1 `ఉదయం ఎనిమిది గంటలకు`.
+    2. "unsupported" for a labelled command, 6 rows: "రేపు రైళ్లు ఎప్పుడు నడుస్తాయి"
+       (when do trains run tomorrow), label `calendar_query`.
+    3. Fills a field the label leaves empty, 6 rows: "బుధవారం ఉదయం సమావేశాన్ని తీసివేయి",
+       v1 gave the event `సమావేశాన్ని`, label is null.
+    4. Mixes up two supported intents, 5 rows: "మంగళవారం సమావేశం మధ్యాహ్నం",
+       label `calendar_set`, v1 `calendar_query`.
+    5. Leaves out or misplaces a detail, 5 rows: "...రాధా ను కలవాలని నన్ను గుర్తుంచుకో",
+       the event `కలవాలని` was left null.
+
+    Several mistakes in types 1 to 3 look like inconsistent MASSIVE labels, so more training
+    on the same labels may not fix them.
+  - **Still open:** friends' samples (Day 5); time v1 again with enough free RAM.
