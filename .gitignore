@@ -244,3 +244,4 @@ models/
 # friends' recordings and messages are private and must never be published
 data/raw/
 data/friends/
+data/friend_clips/
