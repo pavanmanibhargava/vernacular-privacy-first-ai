@@ -1,3 +1,7 @@
-# The app (step 1: typed text). Tested with Python 3.13 on Windows.
-# Speech packages are added when voice is connected to the app.
+# The app. Tested with Python 3.13 on Windows.
 streamlit==1.69.0
+# Voice: Shruti runs on onnxruntime, av reads the recording
+shruti-onnx==0.2.0
+onnxruntime==1.32.0
+av==19.1.0
+numpy==2.5.5

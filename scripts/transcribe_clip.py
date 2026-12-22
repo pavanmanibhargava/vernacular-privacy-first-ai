@@ -30,25 +30,35 @@ LANGUAGE = "te"  # Telugu
 PAD_SECONDS = 0.5  # silence added at both ends: fewer word errors on the 6 tuning clips (17 -> 13 of 34)
 
 
+def read_16k_mono(src) -> np.ndarray:
+    """Decode any audio file (a path or an open file), as 16 kHz mono 16-bit samples."""
+    resampler = av.AudioResampler(format="s16", layout="mono", rate=SAMPLE_RATE)
+    chunks = [np.zeros(0, np.int16)]  # so a file without any sound gives an empty array
+    with av.open(src) as container:
+        for frame in container.decode(audio=0):
+            for out in resampler.resample(frame):
+                chunks.append(out.to_ndarray().reshape(-1))
+        if len(chunks) > 1:
+            for out in resampler.resample(None):  # flush what the resampler still holds
+                chunks.append(out.to_ndarray().reshape(-1))
+    return np.concatenate(chunks).astype(np.int16)
+
+
+def add_silence(samples: np.ndarray) -> np.ndarray:
+    silence = np.zeros(int(PAD_SECONDS * SAMPLE_RATE), np.int16)
+    return np.concatenate([silence, samples, silence])
+
+
 def to_16k_mono_wav(src: Path, dst: Path | None = None) -> tuple[Path, float]:
     """Decode any audio file, resample to 16 kHz mono 16-bit, add silence at both ends, save as
     .wav (next to it by default). Returns the path and the length without the added silence."""
     dst = dst or src.with_suffix(".wav")
-    resampler = av.AudioResampler(format="s16", layout="mono", rate=SAMPLE_RATE)
-    chunks = []
-    with av.open(str(src)) as container:
-        for frame in container.decode(audio=0):
-            for out in resampler.resample(frame):
-                chunks.append(out.to_ndarray().reshape(-1))
-        for out in resampler.resample(None):  # flush what the resampler still holds
-            chunks.append(out.to_ndarray().reshape(-1))
-    samples = np.concatenate(chunks).astype(np.int16)
-    silence = np.zeros(int(PAD_SECONDS * SAMPLE_RATE), np.int16)
+    samples = read_16k_mono(str(src))
     with wave.open(str(dst), "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)  # 2 bytes = 16-bit
         w.setframerate(SAMPLE_RATE)
-        w.writeframes(np.concatenate([silence, samples, silence]).tobytes())
+        w.writeframes(add_silence(samples).tobytes())
     return dst, len(samples) / SAMPLE_RATE
 
 

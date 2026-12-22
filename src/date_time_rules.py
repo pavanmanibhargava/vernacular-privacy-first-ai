@@ -93,6 +93,8 @@ ENDINGS = [
     ("ాలలో", "ం", "in", True), ("ాల్లో", "ం", "in", True), ("ాలకు", "ం", "to", True), ("ాలకి", "ం", "to", True),
     ("ానికి", "ం", "to", False), ("ాన్ని", "ం", "obj", False), ("ాలు", "ం", "", True), ("ాల", "ం", "of", True),
     ("ాన", "ం", "on", False), ("పు", "ం", "of", False),
+    # "at seven" in speech: ఏడు -> ఏడింటికి, ఎనిమిది -> ఎనిమిదింటికి
+    ("ింటికి", "ు", "to", False), ("ింటికి", "ి", "to", False),
     ("లలో", "", "in", True), ("ల్లో", "", "in", True), ("లకు", "", "to", True), ("లకి", "", "to", True),
     ("లోని", "", "in", False), ("లో", "", "in", False), ("లు", "", "", True), ("ల", "", "of", True),
     ("కి", "", "to", False), ("కు", "", "to", False), ("నా", "", "on", False), ("న", "", "on", False),
@@ -101,6 +103,7 @@ ENDINGS = [
     ("alalo", "am", "in", True), ("allo", "am", "in", True), ("alaku", "am", "to", True), ("alaki", "am", "to", True),
     ("aniki", "am", "to", False), ("anni", "am", "obj", False), ("anlo", "am", "in", False),
     ("alu", "am", "", True), ("ala", "am", "of", True), ("ana", "am", "on", False), ("apu", "am", "of", False),
+    ("intiki", "u", "to", False), ("intiki", "i", "to", False),
     ("lalo", "", "in", True), ("llo", "", "in", True), ("laku", "", "to", True), ("laki", "", "to", True),
     ("loni", "", "in", False), ("lo", "", "in", False), ("lu", "", "", True), ("la", "", "of", True),
     ("ki", "", "to", False), ("ku", "", "to", False), ("na", "", "on", False),
@@ -108,6 +111,7 @@ ENDINGS = [
 ]
 UNITS = ("hour", "minute", "uday", "week", "umonth", "uyear")
 CAN_BE_PLURAL = UNITS + ("weekday", "weekend")
+HOUR_ENDINGS = ("ింటికి", "intiki")  # only after a number: intiki alone is "to home"
 JOINABLE = ("this", "next", "last", "every", "num", "onti")  # వచ్చేవారం = వచ్చే + వారం
 
 
@@ -194,7 +198,7 @@ def look_up(word: str) -> Token | None:
         return Token(*hit, word=word)
     for ending, put_back, meaning, plural in ENDINGS:
         if word.endswith(ending) and (hit := find(word[:-len(ending)] + put_back)):
-            if not plural or hit[0] in CAN_BE_PLURAL:
+            if (not plural or hit[0] in CAN_BE_PLURAL) and (ending not in HOUR_ENDINGS or hit[0] == "num"):
                 return Token(*hit, word=word, end=meaning, plural=plural)
     return None
 

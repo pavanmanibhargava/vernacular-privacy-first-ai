@@ -10,7 +10,8 @@ from datetime import date, datetime, time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-from date_time_rules import Period, Repeat, TimeRange, understand_date, understand_repeat, understand_time  # noqa: E402
+from date_time_rules import (Period, Repeat, TimeRange, look_up, understand_date, understand_repeat,  # noqa: E402
+                             understand_time)
 
 NOW = datetime(2026, 12, 22, 10, 0, 45)
 
@@ -217,6 +218,18 @@ class TestRepeat(Base):
             "సోమవారం": "Every week, or only once", "నెల మొదటి సోమవారం": "Every month, or only once",
             "every 0 days": "does not fit", "ప్రతి ఇతర గురువారం": "did not understand",
         })
+
+
+class TestSpokenHours(unittest.TestCase):
+    def test_at_seven(self):
+        """ఏడింటికి: how people say "at seven". Common in voice commands."""
+        for text, hour in {"ఉదయం ఏడింటికి": 7, "ఉదయం ఎనిమిదింటికి": 8, "ఉదయం పదింటికి": 10, "సాయంత్రం ఆరింటికి": 18,
+                           "sayantram aidintiki": 17, "udayam enimidintiki": 8}.items():
+            with self.subTest(text):
+                self.assertEqual(understand_time(text, NOW).value, time(hour))
+        self.assertEqual(understand_time("ఏడింటికి", NOW).options, (time(7), time(19)))  # AM or PM?
+        for home in ("ఇంటికి", "intiki"):  # "to home" is not a time
+            self.assertEqual((look_up(home), understand_time(home, NOW).status), (None, "ask"))
 
 
 if __name__ == "__main__":

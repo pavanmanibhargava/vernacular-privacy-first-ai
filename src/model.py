@@ -42,13 +42,16 @@ class Settings:
     min_free_gb: float
     good_free_gb: float
     database: Path
+    speech_model: Path
+    speech_min_free_gb: float
 
 
 def load_settings(path: Path = ROOT / "settings.toml") -> Settings:
     with path.open("rb") as f:
         s = tomllib.load(f)
     return Settings(Path(s["model_path"]), Path(s["llama_server"]), s["port"],
-                    s["min_free_gb"], s["good_free_gb"], ROOT / s["database"])
+                    s["min_free_gb"], s["good_free_gb"], ROOT / s["database"],
+                    Path(s["speech_model"]), s["speech_min_free_gb"])
 
 
 def free_memory_gb() -> float:

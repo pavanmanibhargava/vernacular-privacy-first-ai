@@ -1,4 +1,5 @@
-"""The app's screens. The thinking is in understand.py, the model in model.py, the database in storage.py.
+"""The app's screens. The thinking is in understand.py, the model in model.py, voice in speech.py and
+the database in storage.py.
 
 Run from the project root:
     .venv\\Scripts\\python.exe -m streamlit run src\\app.py
@@ -10,8 +11,10 @@ between runs (the draft being edited, messages) is in st.session_state.
 from datetime import datetime
 
 import streamlit as st
+from streamlit.runtime.scriptrunner import get_script_run_ctx
 
 import model
+import speech
 import storage
 from date_time_rules import Repeat
 from search import ANY_DAY, Search, find, find_lists, make_search, put_days, same_text
@@ -24,6 +27,9 @@ state.setdefault("draft", None)    # a set or add command being edited
 state.setdefault("search", None)   # a query or remove command
 state.setdefault("confirm", None)  # [((table, id), text)] waiting for "Yes, delete"
 state.setdefault("message", None)  # (kind, text) shown once above the form
+state.setdefault("said", "")       # the text in the command box
+state.setdefault("heard", None)    # (kind, text) about the last recording, shown under the microphone
+state.setdefault("recorder", 0)    # changes after each recording, which gives a new, empty recorder
 state.setdefault("version", 0)     # changes when a button changes the draft, so the form shows the new values
 
 ACTIONS = {"alarm_set": "Set alarm", "calendar_set": "Add event", "lists_createoradd": "Add to a list"}
@@ -38,6 +44,29 @@ UNSUPPORTED = ("Sorry, I can only help with alarms, calendar events and lists.\n
 def start(draft: Draft | None, message: tuple | None = None, search: Search | None = None) -> None:
     state.draft, state.search, state.confirm, state.message = draft, search, None, message
     state.version += 1
+
+
+def use_recording(recording) -> None:
+    """Voice to text, into the command box. The recording is deleted whether or not this works."""
+    try:
+        with st.spinner("Writing down what you said..." if speech.is_loaded() else
+                        "Loading the speech model for the first time..."):
+            state.said = speech.transcribe(SETTINGS, recording.getvalue())
+        start(None)  # the form of the last command no longer fits the text in the box
+        state.heard = ("info", "This is what I heard. Please check it, fix any mistakes, then press Go.")
+    except speech.SpeechError as e:
+        state.heard = ("error", str(e))
+    finally:
+        delete_recording(recording)
+    st.rerun()
+
+
+def delete_recording(recording) -> None:
+    """Streamlit keeps a recording in memory (never on disk) until the page closes. We do not wait for that."""
+    session = get_script_run_ctx()
+    if session:
+        session.uploaded_file_mgr.remove_file(session.session_id, recording.file_id)
+    state.recorder += 1
 
 
 def understand_command(said: str) -> None:
@@ -265,11 +294,66 @@ def show_remove(s: Search, found: list[dict]) -> None:
             st.button("No, keep", on_click=forget_confirm)
 
 
+# Python cannot see the microphone, only the browser can. This small script runs in the page and shows
+# a message if the microphone is blocked or missing. It sends nothing anywhere.
+MICROPHONE_CHECK = st.components.v2.component("microphone_check", html='<div id="note" role="alert"></div>', css="""
+#note:not(:empty) {
+  background: var(--st-red-background-color); color: var(--st-red-text-color);
+  border-radius: var(--st-base-radius); padding: 1rem; font-family: var(--st-font);
+}
+""", js="""
+export default function ({ parentElement }) {
+  const note = parentElement.querySelector("#note")
+  const typing = " You can still type your command."
+  let stopped = false, status = null
+
+  async function check() {
+    let text = ""
+    if (!navigator.mediaDevices) {
+      text = "This browser cannot record. Open the app at http://127.0.0.1:8501." + typing
+    } else {
+      try { status = status || await navigator.permissions.query({ name: "microphone" }) } catch { /* old browser */ }
+      const devices = await navigator.mediaDevices.enumerateDevices()
+      if (status && status.state === "denied") {
+        text = "The microphone is blocked. Click the icon to the left of the address bar, allow the microphone, " +
+               "and reload the page." + typing
+      } else if (!devices.some((d) => d.kind === "audioinput")) {
+        text = "No microphone was found. Connect one, or turn it on in Windows Settings > Privacy & security > " +
+               "Microphone." + typing
+      }
+    }
+    if (stopped) return
+    if (note.textContent !== text) note.textContent = text
+    if (status) status.onchange = check
+  }
+
+  check()
+  if (navigator.mediaDevices) navigator.mediaDevices.addEventListener("devicechange", check)
+  return () => {
+    stopped = true
+    if (status) status.onchange = null
+    if (navigator.mediaDevices) navigator.mediaDevices.removeEventListener("devicechange", check)
+  }
+}
+""")
+
+
+def voice_screen() -> None:
+    recording = st.audio_input("Speak a command in Telugu", key=f"recording_{state.recorder}")
+    MICROPHONE_CHECK(key="microphone_check")
+    if recording is not None:
+        use_recording(recording)
+    if state.heard:
+        kind, text = state.heard
+        getattr(st, kind)(text)
+
+
 def command_screen() -> None:
+    voice_screen()
     with st.form("command", clear_on_submit=False):
-        said = st.text_input("Type a command in Telugu, English letters or a mix",
+        said = st.text_input("Type a command in Telugu, English letters or a mix", key="said",
                              placeholder="repu udayam 7 ki alarm pettu")
-        go = st.form_submit_button("Go", type="primary")
+        go = st.form_submit_button("Go", type="primary", on_click=state.update, kwargs={"heard": None})
     if go and said.strip():
         understand_command(said.strip())
 

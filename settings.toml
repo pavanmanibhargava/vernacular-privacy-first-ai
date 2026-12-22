@@ -11,4 +11,8 @@ port = 8090                         # used only inside this laptop
 min_free_gb = 1.5
 good_free_gb = 4.0
 
+# Voice: Shruti Telugu. It is loaded only when the microphone is first used.
+speech_model = "D:/hf-cache/udgamlabs/Shruti-ONNX"
+speech_min_free_gb = 0.3            # tested with 0.4 GB free: works, the first time takes about 11 s
+
 database = "data/app/assistant.db"  # inside the project folder, ignored by git
