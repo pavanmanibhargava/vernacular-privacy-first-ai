@@ -63,8 +63,22 @@ share the same original rows and the comparison is fair.
 - **One sentence with two labels:** "ఉదయం ఐదు గంటలు కి అలారం పెట్టు" has `time_text`
   "ఉదయం ఐదు గంటలు" in one row and "ఉదయం ఐదు" in another.
 
+**ప్రతి (every) with a weekday is labelled in three ways.** This one was found later, on 22 December,
+while trying the app. 60 train rows have ప్రతి, prathi or every just before a weekday:
+
+| Label | Version 1 rows | Added copies | Total |
+|---|---|---|---|
+| In `repeat_text`: "ప్రతి సోమవారం" (correct) | 19 | 26 | 45 |
+| In `date_text`: "ప్రతి ఆదివారం" | 5 | 5 | 10 |
+| ప్రతి left out: only "సోమవారం" in `date_text` | 3 | 2 | 5 |
+
+Only one of the 60 is an alarm, and its label leaves ప్రతి out. This is probably why version 1
+answers "ప్రతి సోమవారం ఉదయం 7 గంటలకు అలారం పెట్టు" with the date "సోమవారం" and no repeat. Version 2
+has the same labels, so it may do the same. The data was not changed. Instead the app warns about
+the missed word and asks "Repeat every Monday?" before it saves.
+
 None of the new rows repeats another row or has two labels. `scripts/check_v2_dataset.py` reports
-these two as KNOWN, and fails if their number ever changes.
+the first two as KNOWN, and fails if their number ever changes.
 
 Also: 66 version 1 rows have a joined or part-word label, so no copies were made from them. Style
 (a) has 7 fewer `lists_query` rows than planned (too few contain an English word); other list rows

@@ -13,7 +13,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from date_time_rules import Repeat  # noqa: E402
-from understand import ALL_DAY, ONCE, edit, make_draft, open_questions, put, read_answer, repeat_label  # noqa: E402
+from understand import (ALL_DAY, NO, ONCE, ONLY_LIST, edit, make_draft, missed_words, open_questions, put,  # noqa: E402
+                        read_answer, repeat_label, split_items)
 
 NOW = datetime(2026, 12, 22, 10, 0)
 TOMORROW = date(2026, 12, 23)
@@ -144,6 +145,84 @@ class TestQuestions(unittest.TestCase):
                              Repeat("month", day=1): "Every month on the 1st",
                              Repeat("year", day=5, month=3): "Every year on 05 March"}.items():
             self.assertEqual(repeat_label(repeat), text)
+
+
+MONDAYS = Repeat("week", weekdays=(0,))
+
+
+class TestMissedWords(unittest.TestCase):
+    SENTENCE = "ప్రతి సోమవారం ఉదయం 7 గంటలకు అలారం పెట్టు"
+
+    def test_the_dropped_prati(self):
+        """v1 really answered this: సోమవారం without ప్రతి."""
+        for value, repeat in ((MONDAYS, MONDAYS), (NO, None)):
+            d = draft(self.SENTENCE, date="సోమవారం", time="ఉదయం 7")
+            self.assertEqual((d.missed, d.repeat), (["ప్రతి"], None))  # warned, not filled in
+            [q] = open_questions(d, NOW)  # not empty, so Save is off
+            self.assertEqual(q.text, 'You said "ప్రతి సోమవారం". Repeat every Monday?')
+            self.assertEqual(q.options, (("Yes", MONDAYS), ("No", NO)))
+            put(d, "repeat", value, NOW)
+            self.assertEqual((d.repeat, d.day, d.at, fields_asked(d)), (repeat, date(2026, 12, 28), time(7), []))
+
+    def test_other_styles(self):
+        for said, day in (("prathi somavaram udayam 7 ki alarm pettu", "somavaram"), ("every monday morning 7 alarm", "monday"),
+                          ("ఎవ్రీ మండే మార్నింగ్ 7 అలారం", "మండే")):
+            with self.subTest(said):
+                d = draft(said, date=day, time=" ".join(said.split()[2:4]))
+                self.assertEqual((len(d.missed), d.repeat), (1, None))
+                self.assertEqual(open_questions(d, NOW)[0].options[0], ("Yes", MONDAYS))
+
+    def test_answer_in_the_form(self):
+        d = draft(self.SENTENCE, date="సోమవారం", time="ఉదయం 7")
+        edit(d, "repeat", MONDAYS)
+        self.assertEqual(fields_asked(d), [])
+
+    def test_nothing_missed(self):
+        for said, fields in ((self.SENTENCE, {"repeat": "ప్రతి సోమవారం", "time": "ఉదయం 7"}),
+                             (self.SENTENCE, {"date": "ప్రతి సోమవారం", "time": "ఉదయం 7"}),
+                             ("repu udayam 7ki alarm pettu", {"date": "repu", "time": "udayam 7"}),
+                             ("రేపు ఒక అలారం పెట్టు", {"date": "రేపు"}),
+                             ("add this event tomorrow", {"date": "tomorrow"})):
+            with self.subTest(said):
+                self.assertEqual(missed_words(fields, said), ([], None, ""))
+
+    def test_missed_date_and_time(self):
+        d = draft("repu udayam 7 ki alarm pettu", time="7")
+        self.assertEqual((d.missed, d.day), (["repu udayam"], None))
+        self.assertEqual(missed_words({"date": "రేపు"}, "రేపు ఉదయం 7 అలారం")[0], ["ఉదయం 7"])
+        self.assertEqual(missed_words({"time": "7"}, "7 january 7 alarm")[0], ["january 7"])  # said twice, copied once
+
+
+class TestLists(unittest.TestCase):
+    def asked(self, d, *lists):
+        return [(q.field, [v for _, v in q.options]) for q in open_questions(d, NOW, list(lists))]
+
+    def test_new_and_known_list(self):
+        d = draft("shopping list lo paalu add cheyi", "lists_createoradd", list="shopping", item="paalu")
+        self.assertEqual((d.list_name, d.items, self.asked(d), self.asked(d, "Shopping")), ("shopping", "paalu", [], []))
+
+    def test_similar_list_is_asked(self):
+        d = draft("office shopping list lo pen", "lists_createoradd", list="office shopping", item="pen")
+        self.assertEqual(self.asked(d, "shopping"), [("list", ["shopping", "office shopping"])])
+        put(d, "list", "office shopping", NOW)
+        self.assertEqual(self.asked(d, "shopping"), [])
+
+    def test_missing_name_and_item(self):
+        d = draft("naa list lo add cheyi", "lists_createoradd", list="list")  # "list" names no list
+        self.assertEqual(self.asked(d, "shopping"), [("list", ["shopping"]), ("items", [])])
+        put(d, "list", "shopping", NOW)
+        self.assertEqual(self.asked(d, "shopping"), [("items", [])])
+
+    def test_only_make_the_list(self):
+        d = draft("movies list create", "lists_createoradd", list="movies")
+        self.assertEqual(self.asked(d), [("items", [ONLY_LIST])])
+        put(d, "items", ONLY_LIST, NOW)
+        self.assertEqual(self.asked(d), [])
+        edit(d, "list_name", "songs")  # another list: ask again
+        self.assertEqual(self.asked(d), [("items", [ONLY_LIST])])
+
+    def test_split_items(self):
+        self.assertEqual(split_items("milk, eggs,, "), ["milk", "eggs"])
 
 
 if __name__ == "__main__":

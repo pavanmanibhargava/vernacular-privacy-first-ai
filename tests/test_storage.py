@@ -13,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from date_time_rules import Repeat  # noqa: E402
-from storage import add_alarm, add_event, all_records  # noqa: E402
+from storage import add_alarm, add_event, add_to_list, all_lists, all_records, delete  # noqa: E402
 
 NOW = datetime(2026, 12, 22, 10, 0)
 
@@ -71,6 +71,46 @@ class TestStorage(unittest.TestCase):
     def test_odd_text_is_only_text(self):
         self.event(title="x'); DROP TABLE events; --")
         self.assertEqual(all_records(self.db, "events")[0]["title"], "x'); DROP TABLE events; --")
+
+
+    def add(self, name, *items):
+        return add_to_list(self.db, name=name, items=list(items), said="said", now=NOW)
+
+    def lists(self):
+        return {x["name"]: [i["item"] for i in x["items"]] for x in all_lists(self.db)}
+
+    def test_lists(self):
+        self.assertEqual(self.add("Shopping", "పాలు", "eggs"), (["పాలు", "eggs"], []))
+        self.assertEqual(self.add("shopping", "Eggs", "tea"), (["tea"], ["Eggs"]))  # the same list, no double item
+        self.add("movies")
+        self.assertEqual(self.lists(), {"Shopping": ["పాలు", "eggs", "tea"], "movies": []})
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.add("new", "ok", " ")
+        self.assertNotIn("new", self.lists())  # all or nothing
+
+    def test_delete_only_the_chosen(self):
+        first, second = self.alarm(), self.alarm(at=time(8))
+        self.event()
+        self.assertEqual(delete(self.db, []), 0)
+        self.assertEqual(delete(self.db, [("alarms", first)]), 1)
+        self.assertEqual([r["id"] for r in all_records(self.db, "alarms")], [second])
+        self.assertEqual(len(all_records(self.db, "events")), 1)
+        self.assertEqual(delete(self.db, [("alarms", first)]), 0)  # already gone
+        with self.assertRaises(ValueError):
+            delete(self.db, [("alarms", second), ("sqlite_master", 1)])
+        self.assertEqual(len(all_records(self.db, "alarms")), 1)
+
+    def test_delete_items_and_lists(self):
+        self.add("a", "1", "2")
+        self.add("b", "3")
+        a, b = all_lists(self.db)
+        delete(self.db, [("list_items", a["items"][0]["id"])])
+        self.assertEqual(self.lists(), {"a": ["2"], "b": ["3"]})
+        delete(self.db, [("lists", a["id"])])
+        self.assertEqual(self.lists(), {"b": ["3"]})
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM list_items").fetchone()[0], 1)  # no items left behind
+        db.close()
 
 
 if __name__ == "__main__":

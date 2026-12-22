@@ -14,26 +14,29 @@ import streamlit as st
 import model
 import storage
 from date_time_rules import Repeat
-from understand import (CAN_SAVE, Draft, edit, label, make_draft, open_questions, put, read_answer)
+from search import ANY_DAY, Search, find, find_lists, make_search, put_days, same_text
+from understand import (CAN_SAVE, Draft, edit, label, make_draft, missed_words, open_questions, put, read_answer,
+                        split_items)
 
 SETTINGS = model.load_settings()
 state = st.session_state
-state.setdefault("draft", None)
+state.setdefault("draft", None)    # a set or add command being edited
+state.setdefault("search", None)   # a query or remove command
+state.setdefault("confirm", None)  # [((table, id), text)] waiting for "Yes, delete"
 state.setdefault("message", None)  # (kind, text) shown once above the form
 state.setdefault("version", 0)     # changes when a button changes the draft, so the form shows the new values
 
-ACTIONS = {"alarm_set": "Set alarm", "calendar_set": "Add event"}
+ACTIONS = {"alarm_set": "Set alarm", "calendar_set": "Add event", "lists_createoradd": "Add to a list"}
 REPEATS = [None, Repeat("day"), *(Repeat("week", weekdays=(d,)) for d in range(7)), Repeat("week"), Repeat("month"),
            Repeat("year")]
 UNSUPPORTED = ("Sorry, I can only help with alarms, calendar events and lists.\n\n"
                "క్షమించండి, నేను అలారాలు, క్యాలెండర్ ఈవెంట్లు మరియు జాబితాల విషయంలో మాత్రమే సహాయం చేయగలను.")
-NOT_READY = "I understood this, but this version of the app can only set alarms and add events."
 
 
 # ---------------------------------------------------------------- what the buttons do
 
-def start(draft: Draft | None, message: tuple | None = None) -> None:
-    state.draft, state.message = draft, message
+def start(draft: Draft | None, message: tuple | None = None, search: Search | None = None) -> None:
+    state.draft, state.search, state.confirm, state.message = draft, search, None, message
     state.version += 1
 
 
@@ -50,13 +53,14 @@ def understand_command(said: str) -> None:
     if result is None:
         start(Draft("alarm_set", said), ("warning", "I did not understand that. You can fill in the form yourself."))
         return
-    draft = make_draft(result[0], said, datetime.now(), result[1])
-    if draft.intent == "unsupported":
+    (checked, notes), now = result, datetime.now()
+    if checked["intent"] == "unsupported":
         start(None, ("info", UNSUPPORTED))
-    elif draft.intent not in CAN_SAVE:
-        start(None, ("info", NOT_READY))
+    elif checked["intent"] in CAN_SAVE:
+        start(make_draft(checked, said, now, notes))
     else:
-        start(draft)
+        missed = missed_words({k: v for k, v in checked.items() if k != "intent"}, said)[0]
+        start(None, search=make_search(checked, said, now, notes, missed))
 
 
 def answer(field: str, value) -> None:
@@ -70,16 +74,22 @@ def changed(field: str, widget: str) -> None:
     if state.draft is None:
         return
     value = state[widget]
-    edit(state.draft, field, value or "" if field in ("title", "people", "place") else value)
+    edit(state.draft, field, value or "" if field in ("title", "people", "place", "list_name", "items") else value)
     if field in ("at", "all_day"):
         state.version += 1  # these two change each other
 
 
 def save() -> None:
     d, now = state.draft, datetime.now()
-    if d is None or open_questions(d, now):  # for example, the time passed while the form was open
+    if d is None or open_questions(d, now, list_names()):  # for example, the time passed while the form was open
         return
     try:
+        if d.intent == "lists_createoradd":
+            name = next((x for x in list_names() if same_text(x, d.list_name)), d.list_name.strip())
+            added, there = storage.add_to_list(SETTINGS.database, name=name, items=split_items(d.items), said=d.said, now=now)
+            text = f"Added to {name}: {', '.join(added)}." if added else "" if there else f"Made the list {name}."
+            start(None, ("success", f"{text} Already on {name}: {', '.join(there)}.".strip() if there else text))
+            return
         if d.intent == "alarm_set":
             storage.add_alarm(SETTINGS.database, day=d.day, at=d.at, repeat=d.repeat, said=d.said, now=now)
         else:
@@ -91,13 +101,57 @@ def save() -> None:
     start(None, ("success", f"Saved: {describe(d.title if d.intent == 'calendar_set' else 'Alarm', d.day, d.at, d.repeat)}"))
 
 
+def choose_days(value) -> None:
+    if state.search:
+        put_days(state.search, value)
+        state.confirm = None
+        state.version += 1
+
+
+def ask_to_delete(choices: list) -> None:
+    """choices: [(checkbox key, (table, id), text)]. Only remembers the ticked ones: nothing is deleted yet."""
+    state.confirm = [(what, text) for k, what, text in choices if state.get(k)] or None
+
+
+def forget_confirm() -> None:
+    state.confirm = None  # a tick changed after "Delete ticked": ask again
+
+
+def delete_confirmed() -> None:
+    if not state.confirm:
+        return
+    try:
+        count = storage.delete(SETTINGS.database, [what for what, _ in state.confirm])
+    except storage.sqlite3.Error as e:
+        state.message = ("error", f"Could not delete: {e}. Nothing was changed.")
+        return
+    start(None, ("success", f"Deleted {count}: {'; '.join(text for _, text in state.confirm)}"))
+
+
 # ---------------------------------------------------------------- the screens
+
+def list_names() -> list[str]:
+    return [x["name"] for x in storage.all_lists(SETTINGS.database)]
+
+
+def describe_record(table: str, r: dict) -> str:
+    text = describe(r["title"] if table == "events" else "Alarm", r["date"], r["time"], r["repeat"])
+    return text + (" (all its repeats)" if r["repeat"] else "")
+
+
+def show_missed(words: list[str], lists: bool) -> None:
+    if words:
+        said = ", ".join(f'"{w}"' for w in words)
+        st.warning(f"You said {said}, but lists do not keep dates or times, so I did not use it." if lists else
+                   f"You said {said}, but the model left it out. Please check the details below.", icon=":material/warning:")
+
 
 def describe(title: str, day, at, repeat) -> str:
     when = [label(day)] if day else []
     when.append(label(at) if at else "all day")
     if repeat:
-        when.append(label(repeat).lower() if day else label(repeat))
+        text = label(repeat)
+        when.append(text[0].lower() + text[1:] if day else text)
     return f"{title}, {', '.join(when)}"
 
 
@@ -109,7 +163,7 @@ def show_questions(d: Draft, questions: list) -> None:
                 with st.container(horizontal=True):
                     for i, (text, value) in enumerate(q.options):
                         st.button(text, key=f"answer_{q.field}_{i}_{state.version}", on_click=answer, args=(q.field, value))
-            if q.field != "title":
+            if q.field not in ("title", "items", "list"):
                 st.caption("You can also choose it in the form below.")
 
 
@@ -124,6 +178,11 @@ def show_form(d: Draft) -> None:
 
     widget(st.selectbox, "intent", "Action", options=list(ACTIONS), index=list(ACTIONS).index(d.intent),
            format_func=ACTIONS.get)
+    if d.intent == "lists_createoradd":
+        widget(st.text_input, "list_name", "List", "list_text", value=d.list_name)
+        widget(st.text_input, "items", "Items", "item_text", value=d.items)
+        st.caption("Put commas between several items.")
+        return
     if d.intent == "calendar_set":
         widget(st.text_input, "title", "Event", "event_text", value=d.title)
     left, right = st.columns(2)
@@ -144,6 +203,68 @@ def show_form(d: Draft) -> None:
             widget(st.text_input, "place", "Place", "place_text", value=d.place)
 
 
+def show_search(s: Search) -> None:
+    """The records a query or remove command found."""
+    for note in s.notes:
+        st.info(note)
+    show_missed(s.missed, s.table == "lists")
+    if s.question:
+        text, options = s.question
+        with st.container(border=True):
+            st.markdown(f"**{text}**")
+            with st.container(horizontal=True):
+                for i, value in enumerate((*options, ANY_DAY)):
+                    st.button(label(value).capitalize() if value == ANY_DAY else label(value),
+                              key=f"days_{i}_{state.version}", on_click=choose_days, args=(value,))
+        return
+    if s.table == "lists":
+        found, note = find_lists(s, storage.all_lists(SETTINGS.database))
+    else:
+        found, note = find(s, storage.all_records(SETTINGS.database, s.table))
+    if s.days:
+        st.caption(f"Looking on {label(s.days.start) if s.days.start == s.days.end else label(s.days)}")
+    if note:
+        st.info(note)
+    if not found:
+        st.info({"alarms": "No alarms found.", "events": "No events found.", "lists": "No lists found."}[s.table])
+    elif s.removing:
+        show_remove(s, found)
+    elif s.table == "lists":
+        show_lists(found)
+    else:
+        show_table(s.table, found)
+    st.button("Close", on_click=start, args=(None,))
+
+
+def show_remove(s: Search, found: list[dict]) -> None:
+    """A checkbox for each record, none ticked, then one more question before anything is deleted."""
+    if s.table == "lists":
+        rows = []
+        for x in found:
+            rows += [(("list_items", i["id"]), f"{i['item']} (from {x['name']})") for i in x["items"]]
+            whole = next(y for y in storage.all_lists(SETTINGS.database) if y["id"] == x["id"])
+            rows.append((("lists", x["id"]), f"The whole list {x['name']}, with everything on it ({len(whole['items'])})"))
+    else:
+        rows = [((s.table, r["id"]), describe_record(s.table, r)) for r in found]
+    st.markdown("**What should I delete?**")
+    choices = []
+    for what, text in rows:
+        k = f"tick_{what[0]}_{what[1]}_{state.version}"
+        st.checkbox(text, key=k, on_change=forget_confirm)
+        choices.append((k, what, text))
+    ticked = any(state.get(k) for k, _, _ in choices)
+    if not state.confirm:
+        st.button("Delete ticked", on_click=ask_to_delete, args=(choices,), disabled=not ticked)
+        return
+    with st.container(border=True):
+        st.markdown(f"**Delete {len(state.confirm)}? This cannot be undone.**")
+        for _, text in state.confirm:
+            st.text(text)
+        with st.container(horizontal=True):
+            st.button("Yes, delete", type="primary", on_click=delete_confirmed)
+            st.button("No, keep", on_click=forget_confirm)
+
+
 def command_screen() -> None:
     with st.form("command", clear_on_submit=False):
         said = st.text_input("Type a command in Telugu, English letters or a mix",
@@ -155,12 +276,15 @@ def command_screen() -> None:
     if state.message:
         kind, text = state.message
         getattr(st, kind)(text)
+    if state.search:
+        show_search(state.search)
     d = state.draft
     if d is None:
         return
     for note in d.notes:
         st.info(note)
-    questions = open_questions(d, datetime.now())
+    show_missed(d.missed, d.intent == "lists_createoradd")
+    questions = open_questions(d, datetime.now(), list_names())
     show_questions(d, questions)
     show_form(d)
     with st.container(horizontal=True):
@@ -170,19 +294,39 @@ def command_screen() -> None:
         st.caption("Save turns on when every question is answered.")
 
 
+def show_table(table: str, records: list[dict]) -> None:
+    st.table([{**({"Event": r["title"]} if table == "events" else {}),
+               "Date": label(r["date"]) if r["date"] else "",
+               "Time": label(r["time"]) if r["time"] else "All day",
+               "Repeat": label(r["repeat"]),
+               **({"People": r["people"] or "", "Place": r["place"] or ""} if table == "events" else {}),
+               "You said": r["said"]} for r in records])
+
+
+def show_lists(lists: list[dict]) -> None:
+    for x in lists:
+        with st.container(border=True):
+            st.text(x["name"])
+            if x["items"]:
+                st.table([{"Item": i["item"]} for i in x["items"]])
+            else:
+                st.caption("This list is empty.")
+
+
 def saved_screen() -> None:
     for table, title in (("alarms", "Alarms"), ("events", "Events")):
         st.subheader(title)
         records = storage.all_records(SETTINGS.database, table)
-        if not records:
+        if records:
+            show_table(table, records)
+        else:
             st.caption("Nothing saved yet.")
-            continue
-        st.table([{**({"Event": r["title"]} if table == "events" else {}),
-                   "Date": label(r["date"]) if r["date"] else "",
-                   "Time": label(r["time"]) if r["time"] else "All day",
-                   "Repeat": label(r["repeat"]),
-                   **({"People": r["people"] or "", "Place": r["place"] or ""} if table == "events" else {}),
-                   "You said": r["said"]} for r in records])
+    st.subheader("Lists")
+    lists = storage.all_lists(SETTINGS.database)
+    if lists:
+        show_lists(lists)
+    else:
+        st.caption("Nothing saved yet.")
 
 
 def load_model() -> None:

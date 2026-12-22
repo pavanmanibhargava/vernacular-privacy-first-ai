@@ -80,6 +80,8 @@ Each will be reported separately for: MASSIVE Telugu-script test data, typed mes
 
 Also to be measured: speech word error rate, peak RAM, seconds per command, and a demo with Wi-Fi turned off.
 
+**Known limitation:** the training data labels ప్రతి (every) with a weekday in three different ways, so the model can drop the repeat. The app warns and asks. Details: [docs/v2_data_plan.md](docs/v2_data_plan.md#known-issues-kept-on-purpose).
+
 Test laptop: Windows, Intel i5-1155G7, 12 GB RAM, Intel Iris Xe graphics, no NVIDIA GPU.
 
 ## 🛠️ Tech Stack
