@@ -1,0 +1,110 @@
+meaning,telugu,telugu_in_english_letters,english
+num:1,ఒకటి ఒక ఒక్క ఒక్కటి ఒకటీ ఒక్కటీ,okati oka okka,one a an
+num:2,రెండు,rendu,two
+num:3,మూడు,moodu mudu,three
+num:4,నాలుగు,nalugu naalugu,four
+num:5,ఐదు అయిదు,aidu ayidu,five
+num:6,ఆరు,aaru aru,six
+num:7,ఏడు,edu yedu,seven
+num:8,ఎనిమిది,enimidi yenimidi,eight
+num:9,తొమ్మిది,tommidi thommidi,nine
+num:10,పది,padi,ten
+num:11,పదకొండు,padakondu,eleven
+num:12,పన్నెండు,pannendu,twelve
+num:13,పదమూడు,padamudu padamoodu,thirteen
+num:14,పద్నాలుగు పధ్నాలుగు,padnalugu,fourteen
+num:15,పదిహేను,padihenu,fifteen
+num:16,పదహారు,padaharu,sixteen
+num:17,పదిహేడు,padihedu,seventeen
+num:18,పద్దెనిమిది,paddenimidi,eighteen
+num:19,పంతొమ్మిది పందొమ్మిది,pantommidi pandommidi,nineteen
+num:20,ఇరవై,iravai,twenty
+num:30,ముప్పై,muppai,thirty
+num:40,నలభై,nalabhai,forty
+num:50,యాభై,yabhai,fifty
+ord:1,మొదటి,modati,first
+ord:2,,,second
+ord:3,,,third
+ord:4,నాల్గవ నాల్గో,nalgava,fourth
+ord:5,,,fifth
+ord:6,,,sixth
+ord:7,,,seventh
+ord:8,,,eighth
+ord:9,,,ninth
+ord:10,,,tenth
+ord:11,,,eleventh
+ord:12,,,twelfth
+ord:13,,,thirteenth
+ord:14,,,fourteenth
+ord:15,,,fifteenth
+ord:16,,,sixteenth
+ord:17,,,seventeenth
+ord:18,,,eighteenth
+ord:19,,,nineteenth
+ord:20,ఇరవయ్యవ ఇరవయ్యో ఇరవైవ,iravayyava iravayyo iravaiva,twentieth
+ord:30,ముప్పయ్యవ ముప్పయ్యో ముప్పైవ,muppayyava muppayyo muppaiva,thirtieth
+hundred,వంద వందల వందలు,vanda vandala vandalu,hundred
+thousand,వెయ్యి వేల వేలు,veyyi vela velu,thousand
+day:-2,మొన్న మొన్నటి,monna monnati,
+day:-1,నిన్న నిన్నటి,ninna ninnati,yesterday
+day:0,ఈరోజు నేడు నేటి ఇవాళ ఇవ్వాళ ఈవేళ,eeroju nedu neti ivala ivvala,today
+day:1,రేపు రేపటి,repu repati,tomorrow tmrw tmr
+day:2,ఎల్లుండి ఎల్లుండికి,ellundi yellundi,
+weekday:0,సోమవారం సోమవారము,somavaram somavaramu somvaram,monday mon
+weekday:1,మంగళవారం మంగళవారము,mangalavaram mangalavaramu mangalvaram,tuesday tue tues
+weekday:2,బుధవారం బుధవారము,budhavaram budhavaramu budhvaram,wednesday wed
+weekday:3,గురువారం గురువారము,guruvaram guruvaramu,thursday thu thurs
+weekday:4,శుక్రవారం శుక్రవారము శుక్రువారం శుక్రువారము,shukravaram shukravaramu shukruvaramu,friday fri
+weekday:5,శనివారం శనివారము,shanivaram shanivaramu,saturday sat
+weekday:6,ఆదివారం ఆదివారము,adivaram adivaramu,sunday sun
+month:1,,,january jan
+month:2,,,february feb
+month:3,,,march mar
+month:4,,,april apr
+month:5,,,may
+month:6,,,june jun
+month:7,జులై జూలై,,july jul
+month:8,,,august aug
+month:9,సెప్టెంబర్ సెప్టెంబరు,,september sep sept
+month:10,అక్టోబరు,,october oct
+month:11,నవంబరు,,november nov
+month:12,,,december dec
+part:dawn,తెల్లవారుఝాము తెల్లవారుజాము,tellavarujhamu tellavarujamu,
+part:morning,ఉదయం ఉదయము పొద్దున పొద్దున్న పొద్దున్నే,udayam udayamu poddunna podduna poddunne,morning
+part:noon,,,noon
+part:afternoon,మధ్యాహ్నం మధ్యాహ్నము మధ్యాహ్న మద్యాహ్నం,madhyahnam madhyahnamu madhyanam madhyahna,afternoon
+part:evening,సాయంత్రం సాయంత్రము,sayantram sayantramu sayantharam,evening
+part:night,రాత్రి,ratri raatri,night
+part:midnight,అర్ధరాత్రి అర్థరాత్రి,ardharatri ardharathri,midnight
+hour,గంట,ganta,hour hours
+oclock,,,o'clock oclock
+minute,నిమిషం నిముషం,nimisham nimusham,minute minutes min mins
+half_hour,అరగంట అర్ధగంట,araganta,
+hour_and_half,గంటన్నర,gantannara,
+onti,ఒంటి,onti,
+uday,రోజు,roju,day days
+week,వారం వారము,varam varamu,week weeks
+umonth,నెల,nela,month months
+uyear,సంవత్సరం సంవత్సరము ఏడాది,samvatsaram sanvatsaram edadi yedadi,year years
+weekend,వారాంతం వారాంతము,varantam varantamu,weekend
+this,ఈ,ee e i,this
+next,వచ్చే తదుపరి రాబోయే తరువాతి,vache vacche tadupari raboye taruvati,next coming
+last,గత లాస్ట్,gata,last
+final,చివరి చివర,chivari chivara,
+every,ప్రతి,prati,every each
+other,,,other alternate
+daily,రోజూ రోజువారీ ప్రతిరోజూ ప్రతిరోజు,rojuvari pratiroju,daily everyday
+weekly,,,weekly
+monthly,నెలవారీ,nelavari,monthly
+yearly,వార్షిక,varshika,yearly annually annual
+again,రిపీట్ పునరావృతమయ్యే పునరావృతమయ్యేలా పునరావృత,punaravrutamayye punaravruta,repeat repeating recurring
+after,తర్వాత తరువాత తరవాత,tarvata taruvata taravata,after later
+before,ముందు,mundu,before
+now,ఇప్పుడు,ippudu,now
+now_from,ఇప్పటి,ippati,
+from,నుండి నుంచి,nundi nunchi,from
+to,వరకు,varaku,to till until
+and,మరియు,mariyu,and
+in,,,in
+dateword,తేదీ తారీకు తారీఖు,tedi tariku tarikhu,date
+skip,యొక్క కి కు న నాడు,yokka ki ku na nadu,on at the of
