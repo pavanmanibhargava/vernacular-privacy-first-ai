@@ -1,0 +1,14 @@
+# Settings for the app (src/app.py). Restart the app after changing anything here.
+
+# The text model. To switch from version 1 to version 2, change only this line.
+model_path = "D:/models/v1/gemma-4-E2B-v1-Q4_K_M.gguf"
+
+llama_server = "D:/tools/llama.cpp/b13364/llama-server.exe"
+port = 8090                         # used only inside this laptop
+
+# Free memory (GB) needed before the model is loaded.
+# Below min_free_gb the app refuses and says so. Below good_free_gb it works, but slowly.
+min_free_gb = 1.5
+good_free_gb = 4.0
+
+database = "data/app/assistant.db"  # inside the project folder, ignored by git

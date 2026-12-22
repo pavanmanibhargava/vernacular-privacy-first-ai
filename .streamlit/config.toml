@@ -1,0 +1,10 @@
+[server]
+address = "127.0.0.1"     # only this laptop can open the app
+showEmailPrompt = false
+
+[browser]
+gatherUsageStats = false  # send nothing to Streamlit
+
+[client]
+toolbarMode = "minimal"   # no Deploy button
+showErrorLinks = false    # no web links in error messages

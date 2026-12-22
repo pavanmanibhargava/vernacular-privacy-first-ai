@@ -245,3 +245,6 @@ models/
 data/raw/
 data/friends/
 data/friend_clips/
+
+# The app's saved alarms and events: private, stays on this laptop
+data/app/
