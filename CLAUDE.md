@@ -259,9 +259,14 @@ Update this at the end of each day.
     |---|---|---|
     | Shruti word errors | 17/34 (50.0%) | **13/34 (38.2%)** |
     | Same, not counting English words in the other script | 11/34 | 8/34 |
-    | Values right from Shruti's text (intent and fields) | 21/28 | 22/28 |
-    | Values right from the true words | 27/28 | 27/28 |
+    | **Details the person said**, right from Shruti's text | 2/9 | **3/9** |
+    | Details the person said, right from the true words | 8/9 | 8/9 |
+    | All values right from Shruti's text | 21/28 | 22/28 |
+    | All values right from the true words | 27/28 | 27/28 |
 
+    The 28 values are 6 intents + 9 details that were said + 13 fields that must stay empty. The
+    intents and empty fields were all right, so 22/28 hides the weak part: report 3/9 with it. 2 of the
+    6 wrong details differ only in script or a hidden joining character.
   - v1 got the intent right on all 6 clips, also from Shruti's text. So the errors that cost most are
     speech errors in the details. The silence is kept. Very small test: treat the numbers as rough.
 - Day 6 (version 2 data, approved on 22 Dec): `docs/v2_data_plan.md`.
@@ -277,13 +282,45 @@ Update this at the end of each day.
     optimistic: the rules were written while looking at these values.
   - **App** (Streamlit, v1 model, local SQLite): 1. set alarms and add events, 2. query and remove,
     3. lists, 4. voice. Unclear details become questions, and Save stays off until they are answered.
-    If v1 drops a date, time or repeat word, the app warns. 83 tests pass.
+    If the model drops a date, time or repeat word, the app warns. If it puts a repeat phrase such as
+    ప్రతి రోజు in the date, the app asks "Repeat every day?". 105 tests pass.
   - **Voice in the app:** my Day 1 clip still has one error (రేబు for రేపు), fixed by hand in the box.
     "రేపు ఉదయం ఆరు గంటలకు అలారం పెట్టు", spoken into my own microphone, was heard correctly.
     The first use takes about 11 s (Shruti loads), then about 2 s.
+  - **Bug fixed (voice text vanished after Go):** the browser kept an unsent edit of the box, such as
+    clearing it, and Go sent that instead of the voice text shown. Now each voice result gets a new box,
+    and an empty box or any failure shows a message. Checked with my own voice.
   - **Memory with both models loaded:** 3.0 GB in use, 3.3 GB at most (v1 2.58 GB; app with Shruti
     0.44 GB, at most 0.74 GB).
-  - **Version 2 training** (`notebooks/day7_train_v2.ipynb`): running on Kaggle, same settings as v1,
-    5,987 rows x 2 epochs = 1,498 steps. No scores yet.
-  - **Still open:** compare v1 and v2 (`scripts/compare_versions.py`, ready), put v2 in the app, final
-    test on friends 3 to 6 (once), time v1 again with enough free RAM, Wi-Fi-off test.
+  - **Version 2 training** (`notebooks/day7_train_v2.ipynb`, Kaggle): same settings as v1, 5,987 rows
+    x 2 epochs = 1,498 steps. Best checkpoint: step 1200, dev loss 0.0350 (not comparable with v1's
+    loss: the dev rows are different). At `D:\models\v2\`, outside the repo.
+  - **v1 -> v2** on the same 100 dev rows in four styles (`scripts/compare_versions.py`,
+    `results/compare_v1_v2.json`). **Bold** = v2 is worse. Fields: when said, right intent only.
+
+    | | Original | (a) English words in English letters | (b) all English letters | (c) words swapped |
+    |---|---|---|---|---|
+    | Whole answer right | 68 -> 72 | 70 -> 72 | 35 -> 68 | 65 -> 73 |
+    | Intent | 88 -> 91 | 88 -> 91 | 72 -> 89 | 88 -> 92 |
+    | Unsupported (of 13) | 12 -> 12 | 12 -> 12 | **13 -> 12** | 11 -> 12 |
+    | Invented values (of 287, lower is better) | **6 -> 8** | **5 -> 8** | **12 -> 14** | **5 -> 8** |
+    | date_text | 26/27 -> 26/27 | 26/27 -> 26/27 | 14/28 -> 27/30 | 25/28 -> 27/28 |
+    | time_text | 14/19 -> 17/19 | 15/19 -> 17/19 | 5/18 -> 17/19 | 13/20 -> 17/20 |
+    | repeat_text | 2/3 -> 2/3 | 2/3 -> 2/3 | **2/3 -> 1/3** | **2/3 -> 1/3** |
+    | event_text | 17/25 -> 19/26 | 18/25 -> 19/26 | 10/24 -> 17/25 | **20/26 -> 20/27** |
+    | people_text | **7/9 -> 6/9** | **7/9 -> 6/9** | 4/9 -> 7/8 | **7/9 -> 6/9** |
+    | place_text | 1/3 -> 3/4 | 2/3 -> 3/4 | 1/3 -> 2/3 | 2/3 -> 3/4 |
+    | list_text | **5/7 -> 3/7** | **5/7 -> 3/7** | 0/3 -> 5/7 | 5/7 -> 5/7 |
+    | item_text | 3/3 -> 3/3 | 3/3 -> 3/3 | 1/2 -> 3/3 | 1/3 -> 3/3 |
+
+    Only the changed rows, whole answer right: (a) 32 -> 35 of 40, (c) 53 -> 58 of 79.
+    Only the gain in (b) is clear: 35 rows newly right, 2 newly wrong. The others could partly be chance.
+  - **Where v2 is worse:** misspells the list name చేయవలసిన as చేవలసిన; puts a person in `place_text`;
+    splits వివాహ వార్షికోత్సవం (wedding anniversary); puts ప్రతి రోజు in `date_text`; fills a list name
+    (పని) the label leaves empty; in (b) one unsupported command became a list command.
+  - **Same as v1:** "ప్రతి సోమవారం ఉదయం 7 గంటలకు అలారం పెట్టు" still loses ప్రతి (the app asks), and all
+    6 clips from friends 1 and 2 got the same answers. **Better:** "repu udayam 7 ki alarm pettu" now
+    needs no questions.
+  - The app now uses v2 (`settings.toml`). v1 is the backup.
+  - **Still open:** final test on friends 3 to 6 (once), time v1 and v2 with enough free RAM,
+    Wi-Fi-off test.

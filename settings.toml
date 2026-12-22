@@ -1,7 +1,8 @@
 # Settings for the app (src/app.py). Restart the app after changing anything here.
 
-# The text model. To switch from version 1 to version 2, change only this line.
-model_path = "D:/models/v1/gemma-4-E2B-v1-Q4_K_M.gguf"
+# The text model: version 2. Version 1 is the backup: to go back, put its path here instead.
+model_path = "D:/models/v2/gemma-4-E2B-v2-Q4_K_M.gguf"
+# backup:    "D:/models/v1/gemma-4-E2B-v1-Q4_K_M.gguf"
 
 llama_server = "D:/tools/llama.cpp/b13364/llama-server.exe"
 port = 8090                         # used only inside this laptop

@@ -13,6 +13,7 @@ If the laptop crashes, run the same command again: finished steps are skipped.
 
 Run from the project root:
     python scripts/test_voice.py            # friends 1 and 2
+    python scripts/test_voice.py --version v2   # the same with version 2
     python scripts/test_voice.py --final    # friends 3 to 6: final test only
 """
 
@@ -26,6 +27,7 @@ import sys
 import time
 
 import run_baseline as rb
+from compare_versions import find_v2
 from build_dataset import GROUP_FIELDS
 from score import clean, parse_prediction, score, show
 from transcribe_clip import LANGUAGE, MODEL_DIR, PAD_SECONDS, to_16k_mono_wav
@@ -89,12 +91,12 @@ def difference(gold, pred) -> str:
     return "wrong"
 
 
-def run_steps(clips: list[dict], out_path) -> dict[str, dict]:
+def run_steps(clips: list[dict], out_path, model: str) -> dict[str, dict]:
     """Transcribe every clip, then ask the model twice per clip. Save after every step."""
     messages = rb.build_messages()["zeroshot"]
     texts = [[c["clip_file"], c["true_text"]] for c in clips]
     run_id = hashlib.sha256(json.dumps(
-        [messages, V1_MODEL, rb.MAX_TOKENS, MODEL_DIR, LANGUAGE, PAD_SECONDS, texts]).encode()).hexdigest()[:12]
+        [messages, model, rb.MAX_TOKENS, MODEL_DIR, LANGUAGE, PAD_SECONDS, texts]).encode()).hexdigest()[:12]
     rb.load_done(out_path, run_id)  # repairs a line cut off by a crash; stops if the setup changed
     done = {r["id"]: r for r in rb.load_rows(out_path)} if out_path.exists() else {}
 
@@ -127,7 +129,7 @@ def run_steps(clips: list[dict], out_path) -> dict[str, dict]:
     questions = [(step_id, text) for step_id, text in questions if step_id not in done]
     if questions:
         print("Loading the trained model...", flush=True)
-        server = rb.start_server(V1_MODEL)
+        server = rb.start_server(model)
         try:
             rb.ask(messages, "hello")  # untimed: the server reads the fixed prompt once
             for step_id, text in questions:
@@ -140,7 +142,7 @@ def run_steps(clips: list[dict], out_path) -> dict[str, dict]:
     return done
 
 
-def report(clips: list[dict], done: dict[str, dict]) -> dict:
+def report(clips: list[dict], done: dict[str, dict], version: str) -> dict:
     """Print every clip and the totals. Returns the totals."""
     errors = script_free_errors = total_words = 0
     gold = {c["clip_file"]: json.loads(c["expected_json"]) for c in clips}
@@ -158,7 +160,7 @@ def report(clips: list[dict], done: dict[str, dict]) -> dict:
               f"\n  word errors: {e}/{n}, or {e2} without script differences")
         for kind in ("true", "voice"):
             raw = done[f"{name}/{kind}"]["text"]
-            print(f"  v1 from {kind}: {raw}")
+            print(f"  {version} from {kind}: {raw}")
             pred = parse_prediction(raw)
             if pred is None:
                 print("    not valid JSON")
@@ -166,7 +168,7 @@ def report(clips: list[dict], done: dict[str, dict]) -> dict:
             for field, value in gold[name].items():
                 result = difference(value, pred.get(field))
                 counts[kind][result] += 1
-                extra = "" if result == "right" else f"   label {value!r}, v1 {pred.get(field)!r}"
+                extra = "" if result == "right" else f"   label {value!r}, {version} {pred.get(field)!r}"
                 print(f"    {field:<12}{marks[result]}{extra}")
 
     totals = {"clips": len(clips),
@@ -201,13 +203,17 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--final", action="store_true",
                         help="use friends 3 to 6. Final test: run once, after all changes are done")
+    parser.add_argument("--version", choices=("v1", "v2"), default="v1", help="which trained model answers")
     args = parser.parse_args()
 
     name = "final" if args.final else "tuning"
+    model = V1_MODEL if args.version == "v1" else find_v2()
     clips = load_clips(FINAL_FRIENDS if args.final else TUNING_FRIENDS)
     print(f"{name}: {len(clips)} clips from friends {sorted({int(c['friend']) for c in clips})}")
-    done = run_steps(clips, CLIPS_DIR / f"voice_{name}_answers.jsonl")
-    totals = report(clips, done)
+    if args.version != "v1":  # version 1's files keep their old names
+        name = f"{name}_{args.version}"
+    done = run_steps(clips, CLIPS_DIR / f"voice_{name}_answers.jsonl", model)
+    totals = report(clips, done, args.version)
     (CLIPS_DIR / f"voice_{name}_scores.json").write_text(
         json.dumps(totals, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 

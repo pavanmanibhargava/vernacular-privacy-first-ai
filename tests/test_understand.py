@@ -128,10 +128,6 @@ class TestQuestions(unittest.TestCase):
         self.assertEqual((d.repeat, d.day, fields_asked(d)), (Repeat("week", weekdays=(4,)), None, []))
         d = draft("every week morning 7 alarm", repeat="every week", time="morning 7")
         self.assertEqual(open_questions(d, NOW)[0].text, "Starting on which day?")
-        d = draft("ప్రతి ఆదివారం ఉదయం 7", date="ప్రతి ఆదివారం", time="ఉదయం 7")  # a repeat in the date field
-        [q] = open_questions(d, NOW)
-        put(d, "date", q.options[0][1], NOW)
-        self.assertEqual((d.repeat, fields_asked(d)), (Repeat("week", weekdays=(6,)), []))
         d = draft("repu morning 7 repeat", date="repu", time="morning 7", repeat="repeat")
         self.assertEqual(open_questions(d, NOW)[0].options, (("Only once", ONCE),))
         put(d, "repeat", ONCE, NOW)
@@ -148,6 +144,64 @@ class TestQuestions(unittest.TestCase):
 
 
 MONDAYS = Repeat("week", weekdays=(0,))
+
+
+class TestRepeatInDate(unittest.TestCase):
+    """v2 sometimes puts a repeat phrase in date_text. It is never a date, only a question."""
+
+    def test_every_day(self):
+        for said, words, at in (("ప్రతి రోజు ఉదయం 6 గంటలకు అలారం పెట్టు", "ప్రతి రోజు", "ఉదయం 6"),
+                                ("ప్రతిరోజు ఉదయం 6 అలారం", "ప్రతిరోజు", "ఉదయం 6"),
+                                ("prathi roju udayam 6 ki alarm pettu", "prathi roju", "udayam 6"),
+                                ("every day morning 6 alarm", "every day", "morning 6"),
+                                ("ఎవ్రీ రోజు మార్నింగ్ 6 అలారం", "ఎవ్రీ రోజు", "మార్నింగ్ 6")):
+            for value, repeat, left in ((Repeat("day"), Repeat("day"), []), (NO, None, ["date"])):
+                with self.subTest(said, answer=value):
+                    d = draft(said, date=words, time=at)
+                    self.assertEqual((d.day, d.repeat), (None, None))  # nothing is filled in
+                    [q] = open_questions(d, NOW)  # not empty, so Save is off. "Which day?" waits for the answer
+                    self.assertEqual(q.text, f'You said "{words}". Repeat every day?')
+                    self.assertEqual(q.options, (("Yes", Repeat("day")), ("No", NO)))
+                    put(d, "repeat", value, NOW)
+                    self.assertEqual((d.repeat, d.at, fields_asked(d)), (repeat, time(6), left))  # No: which day, then?
+
+    def test_the_voice_sentence(self):
+        """ప్రతిరోజూ is one word with a long ending. సిక్స్‌కి has a hidden joiner; Shruti may leave it out."""
+        for joiner in ("\u200c", ""):
+            six = f"సిక్స్{joiner}కి"
+            for name in ("date", "repeat"):  # the model may use either field
+                with self.subTest(name, joiner=bool(joiner)):
+                    d = draft(f"ప్రతిరోజూ ఉదయం {six} alarm పెట్టు", time=f"ఉదయం {six}", **{name: "ప్రతిరోజూ"})
+                    self.assertEqual((d.at, d.day, d.missed), (time(6), None, []))
+                    if name == "date":
+                        self.assertEqual([q.text for q in open_questions(d, NOW)], ['You said "ప్రతిరోజూ". Repeat every day?'])
+                        put(d, "repeat", Repeat("day"), NOW)
+                    self.assertEqual((d.repeat, fields_asked(d)), (Repeat("day"), []))
+        d = draft("ప్రతిరోజూ ఉదయం సిక్కి alarm", date="ప్రతిరోజూ", time="ఉదయం సిక్కి")  # not a number: ask
+        self.assertEqual((d.at, fields_asked(d)), (None, ["repeat", "time"]))
+
+    def test_every_sunday(self):
+        d = draft("ప్రతి ఆదివారం ఉదయం 7", date="ప్రతి ఆదివారం", time="ఉదయం 7")
+        self.assertEqual(open_questions(d, NOW)[0].text, 'You said "ప్రతి ఆదివారం". Repeat every Sunday?')
+        put(d, "repeat", Repeat("week", weekdays=(6,)), NOW)
+        self.assertEqual(fields_asked(d), [])
+
+    def test_a_date_next_to_the_repeat_is_kept(self):
+        d = draft("రేపు ప్రతి రోజు ఉదయం 6", date="రేపు ప్రతి రోజు", time="ఉదయం 6")
+        self.assertEqual((d.day, d.repeat, fields_asked(d)), (TOMORROW, None, ["repeat"]))
+
+    def test_no_question_if_the_repeat_is_already_there(self):
+        d = draft("every day daily morning 6", date="every day", repeat="daily", time="morning 6")
+        self.assertEqual((d.repeat, fields_asked(d)), (Repeat("day"), []))
+
+    def test_event(self):
+        d = draft("ప్రతి రోజు ఉదయం 6 యోగా", "calendar_set", date="ప్రతి రోజు", time="ఉదయం 6", event="యోగా")
+        self.assertEqual(fields_asked(d)[0], "repeat")
+
+    def test_real_dates_are_unchanged(self):
+        for words, day in (("రేపు", TOMORROW), ("సోమవారం", date(2026, 12, 28)), ("march 5", date(2027, 3, 5))):
+            d = draft(f"{words} udayam 6 alarm", date=words, time="udayam 6")
+            self.assertEqual((d.day, fields_asked(d)), (day, []))
 
 
 class TestMissedWords(unittest.TestCase):

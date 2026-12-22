@@ -8,6 +8,7 @@ Streamlit runs this file again from top to bottom after every click. What must b
 between runs (the draft being edited, messages) is in st.session_state.
 """
 
+import traceback
 from datetime import datetime
 
 import streamlit as st
@@ -27,7 +28,7 @@ state.setdefault("draft", None)    # a set or add command being edited
 state.setdefault("search", None)   # a query or remove command
 state.setdefault("confirm", None)  # [((table, id), text)] waiting for "Yes, delete"
 state.setdefault("message", None)  # (kind, text) shown once above the form
-state.setdefault("said", "")       # the text in the command box
+state.setdefault("box", 0)         # changes after each recording, which gives a new command box: see fill_box()
 state.setdefault("heard", None)    # (kind, text) about the last recording, shown under the microphone
 state.setdefault("recorder", 0)    # changes after each recording, which gives a new, empty recorder
 state.setdefault("version", 0)     # changes when a button changes the draft, so the form shows the new values
@@ -46,12 +47,25 @@ def start(draft: Draft | None, message: tuple | None = None, search: Search | No
     state.version += 1
 
 
+def fill_box(text: str) -> None:
+    """Put text into the command box, always as a new box.
+
+    The browser remembers typing or clearing that was not sent yet. If we only changed the text of the
+    same box, the user would see the new text, but Go would send that older edit (often an empty box).
+    """
+    state.box += 1
+    state[f"said_{state.box}"] = text
+
+
 def use_recording(recording) -> None:
     """Voice to text, into the command box. The recording is deleted whether or not this works."""
+    # Shown only if a click stops this run before it ends
+    state.heard = ("warning", "The recording was stopped before I finished. Please record it again.")
     try:
         with st.spinner("Writing down what you said..." if speech.is_loaded() else
                         "Loading the speech model for the first time..."):
-            state.said = speech.transcribe(SETTINGS, recording.getvalue())
+            text = speech.transcribe(SETTINGS, recording.getvalue())
+        fill_box(text)
         start(None)  # the form of the last command no longer fits the text in the box
         state.heard = ("info", "This is what I heard. Please check it, fix any mistakes, then press Go.")
     except speech.SpeechError as e:
@@ -69,15 +83,28 @@ def delete_recording(recording) -> None:
     state.recorder += 1
 
 
-def understand_command(said: str) -> None:
-    start(None)  # buttons of the last command are still on the screen while we wait: they must do nothing
+def go(said: str) -> None:
+    """Go was pressed. Whatever happens, the user sees a form, records or a message, never nothing."""
+    if not said:
+        start(None, ("warning", "The command box is empty. Speak or type a command, then press Go."))
+        return
+    # Buttons of the last command are still on the screen while we wait: with no draft they do nothing.
+    # The message is shown only if a click stops this run before it ends.
+    start(None, ("warning", "I stopped before I finished. Your text is still in the box: press Go again."))
     try:
-        with st.spinner("Thinking..."):
-            model.ensure_server(SETTINGS)
-            raw = model.ask(SETTINGS, said)
+        understand_command(said)
     except model.ModelError as e:
         start(None, ("error", str(e)))
-        return
+    except Exception as e:  # a mistake in our code: say so, and keep the details in the terminal
+        traceback.print_exc()
+        start(None, ("error", f"Something went wrong ({type(e).__name__}). Nothing was saved. Your text is still in "
+                              "the box: try again, or say it another way."))
+
+
+def understand_command(said: str) -> None:
+    with st.spinner("Thinking..."):
+        model.ensure_server(SETTINGS)
+        raw = model.ask(SETTINGS, said)
     result = read_answer(raw, said)
     if result is None:
         start(Draft("alarm_set", said), ("warning", "I did not understand that. You can fill in the form yourself."))
@@ -351,11 +378,11 @@ def voice_screen() -> None:
 def command_screen() -> None:
     voice_screen()
     with st.form("command", clear_on_submit=False):
-        said = st.text_input("Type a command in Telugu, English letters or a mix", key="said",
+        said = st.text_input("Type a command in Telugu, English letters or a mix", key=f"said_{state.box}",
                              placeholder="repu udayam 7 ki alarm pettu")
-        go = st.form_submit_button("Go", type="primary", on_click=state.update, kwargs={"heard": None})
-    if go and said.strip():
-        understand_command(said.strip())
+        pressed = st.form_submit_button("Go", type="primary", on_click=state.update, kwargs={"heard": None})
+    if pressed:
+        go(said.strip())
 
     if state.message:
         kind, text = state.message

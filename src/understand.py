@@ -130,6 +130,27 @@ def counts(tokens: list[Token], before: set, after: set) -> bool:
     return False
 
 
+def repeat_at(words: list[tuple[str, list[Token]]], n: int) -> tuple[Repeat, int] | None:
+    """(repeat, where it ends) for the longest repeat that starts at word n: "ప్రతి సోమవారం మరియు బుధవారం"."""
+    if any(t.kind in REPEAT_WORDS or t.kind == "weekday" and t.plural for t in words[n][1]):
+        for stop in range(min(len(words), n + 6), n, -1):
+            if (result := understand_repeat(" ".join(w for w, _ in words[n:stop]))).status == "ok":
+                return result.value, stop
+    return None
+
+
+def split_repeat(text: str) -> tuple[Repeat | None, str, str]:
+    """(repeat, its words, the other words) of a date_text. The model sometimes puts ప్రతి రోజు there."""
+    if (whole := understand_repeat(text)).status == "ok":
+        return whole.value, text, ""
+    words = said_tokens(text)
+    for n in range(len(words)):
+        if hit := repeat_at(words, n):
+            repeat, stop = hit
+            return repeat, " ".join(w for w, _ in words[n:stop]), " ".join(w for w, _ in words[:n] + words[stop:])
+    return None, "", text
+
+
 def missed_words(fields: dict, said: str) -> tuple[list[str], Repeat | None, str]:
     """(missed words, the repeat they ask for or None, the words of that repeat).
 
@@ -155,14 +176,8 @@ def missed_words(fields: dict, said: str) -> tuple[list[str], Repeat | None, str
                for n in range(at, end)):
             phrases.append(" ".join(w for w, _ in words[at:end]))
         for n in range(at, end):
-            plural_weekday = any(t.kind == "weekday" and t.plural for t in words[n][1])
-            if repeat is None and (kinds[n] & REPEAT_WORDS or plural_weekday):
-                # The longest piece from here that is a repeat: "ప్రతి సోమవారం మరియు బుధవారం"
-                for stop in range(min(len(words), n + 6), n, -1):
-                    text = " ".join(w for w, _ in words[n:stop])
-                    if (result := understand_repeat(text)).status == "ok":
-                        repeat, repeat_words = result.value, text
-                        break
+            if repeat is None and (hit := repeat_at(words, n)):
+                repeat, repeat_words = hit[0], " ".join(w for w, _ in words[n:hit[1]])
         at = max(end, at + 1)
     return phrases, repeat, repeat_words
 
@@ -178,16 +193,26 @@ def make_draft(answer: dict, said: str, now: datetime, notes: list[str] = ()) ->
     if text := answer.get("repeat_text"):
         use(d, "repeat", understand_repeat(text), now)
     if text := answer.get("date_text"):
-        use(d, "date", understand_date(text, now), now)
+        # A repeat in the date field is not a date: ask about it, and read only the other words as a date
+        repeat, words, text = split_repeat(text)
+        if repeat:
+            ask_repeat(d, repeat, words)
+        if text:
+            use(d, "date", understand_date(text, now), now)
     if text := answer.get("time_text"):
         use(d, "time", understand_time(text, now), now)
     d.missed, repeat, words = missed_words(d.words, said)
-    if repeat and repeat != d.repeat and d.intent in ("alarm_set", "calendar_set"):
-        # Only a question: the model may be right that it is once
+    if repeat:
+        ask_repeat(d, repeat, words)
+    return d
+
+
+def ask_repeat(d: Draft, repeat: Repeat, words: str) -> None:
+    """Repeat words outside repeat_text are only a question: the user may want it once."""
+    if repeat != d.repeat and d.intent in ("alarm_set", "calendar_set"):
         name = repeat_label(repeat)
         d.unclear["repeat"] = Question("repeat", f'You said "{words}". Repeat {name[0].lower()}{name[1:]}?',
                                        (("Yes", repeat), ("No", NO)))
-    return d
 
 
 def use(d: Draft, name: str, result: Result, now: datetime) -> None:
@@ -304,7 +329,7 @@ def open_questions(d: Draft, now: datetime, lists: list[str] = ()) -> list[Quest
         asks.append(d.unclear["repeat"])
     if "date" in d.unclear:
         asks.append(d.unclear["date"])
-    elif d.day is None and needs_day(d.repeat):
+    elif d.day is None and "repeat" not in d.unclear and needs_day(d.repeat):  # every day needs no day: ask that first
         asks.append(Question("date", "Which day?" if d.repeat is None else "Starting on which day?",
                              ((f"Today, {label(today)}", today), (f"Tomorrow, {label(tomorrow)}", tomorrow))))
     all_day = (("All day", ALL_DAY),) if d.intent == "calendar_set" else ()
