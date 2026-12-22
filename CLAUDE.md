@@ -250,3 +250,40 @@ Update this at the end of each day.
     Several mistakes in types 1 to 3 look like inconsistent MASSIVE labels, so more training
     on the same labels may not fix them.
   - **Still open:** friends' samples (Day 5); time v1 again with enough free RAM.
+- Day 5 (friends' clips, voice test run on 22 Dec): voice tested on friends 1 and 2 only.
+  - 17 clips from 6 friends, labels locked before the test. Friends 1 and 2 (6 clips, 34 words) are
+    for finding mistakes. Friends 3 to 6 (11 clips) are the final test and have not been run.
+  - `scripts/test_voice.py` asks v1 twice: from the words a person wrote down and from Shruti's text.
+
+    | 6 clips | No silence added | 0.5 s of silence at both ends |
+    |---|---|---|
+    | Shruti word errors | 17/34 (50.0%) | **13/34 (38.2%)** |
+    | Same, not counting English words in the other script | 11/34 | 8/34 |
+    | Values right from Shruti's text (intent and fields) | 21/28 | 22/28 |
+    | Values right from the true words | 27/28 | 27/28 |
+
+  - v1 got the intent right on all 6 clips, also from Shruti's text. So the errors that cost most are
+    speech errors in the details. The silence is kept. Very small test: treat the numbers as rough.
+- Day 6 (version 2 data, approved on 22 Dec): `docs/v2_data_plan.md`.
+  - `train_v2.jsonl`: 5,987 rows = the 2,987 v1 rows + 3,000 copies: 700 with English words in English
+    letters (a), 1,500 all in English letters (b), 800 with common words swapped for English (c).
+    Made by word mappings from train rows only, never from friends' clips.
+  - For scoring: the same 100 dev rows in styles a, b and c. In (a) only 40 rows changed, in (c) 79.
+  - **Known limitation:** ప్రతి with a weekday (60 rows) is labelled in three ways: 45 in
+    `repeat_text`, 10 in `date_text`, 5 left out. The data was not changed: the app warns and asks.
+- Day 7 (22 Dec): date and time rules, app steps 1 to 4, version 2 training started.
+  - **Date and time rules** (`src/date_time_rules.py`, plain code): understand 1,320 of the 1,584 date,
+    time and repeat values in the v1 train rows (83%) and ask the user about the rest. Slightly
+    optimistic: the rules were written while looking at these values.
+  - **App** (Streamlit, v1 model, local SQLite): 1. set alarms and add events, 2. query and remove,
+    3. lists, 4. voice. Unclear details become questions, and Save stays off until they are answered.
+    If v1 drops a date, time or repeat word, the app warns. 83 tests pass.
+  - **Voice in the app:** my Day 1 clip still has one error (రేబు for రేపు), fixed by hand in the box.
+    "రేపు ఉదయం ఆరు గంటలకు అలారం పెట్టు", spoken into my own microphone, was heard correctly.
+    The first use takes about 11 s (Shruti loads), then about 2 s.
+  - **Memory with both models loaded:** 3.0 GB in use, 3.3 GB at most (v1 2.58 GB; app with Shruti
+    0.44 GB, at most 0.74 GB).
+  - **Version 2 training** (`notebooks/day7_train_v2.ipynb`): running on Kaggle, same settings as v1,
+    5,987 rows x 2 epochs = 1,498 steps. No scores yet.
+  - **Still open:** compare v1 and v2 (`scripts/compare_versions.py`, ready), put v2 in the app, final
+    test on friends 3 to 6 (once), time v1 again with enough free RAM, Wi-Fi-off test.
