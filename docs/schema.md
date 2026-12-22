@@ -1,8 +1,8 @@
 # Output format (schema) and data rules
 
 Decided on Day 2 (17 Dec 2026). The model reads one Telugu or mixed Telugu-English
-command and writes one JSON object in this format. The dataset builder is
-`scripts/build_dataset.py`.
+command and writes one JSON object in this format. The dataset builders are
+`scripts/build_dataset.py` (version 1) and `scripts/build_v2_dataset.py` (version 2, section 8).
 
 ## 1. Fields
 
@@ -108,4 +108,35 @@ MASSIVE almost never labels list items ("షాపింగ్ జాబిత�
 
 Unsupported rows also have `"orig_intent"` (e.g. `"weather_query"`) for error analysis.
 
-Data: MASSIVE by Amazon (FitzGerald et al., 2022), CC BY 4.0.
+## 8. Version 2 styles (Day 7)
+
+The JSON format is the same. Version 2 adds copies of train rows in three new styles of text.
+The plan and the review corrections are in `docs/v2_data_plan.md`, the word lists in `data/mappings/`.
+
+| `style` | What changes | Example | Train copies |
+|---|---|---|---|
+| (none) | nothing: the version 1 row | రేపు ఉదయం అలారం పెట్టు | 2,987 (all) |
+| `a` | English words in English letters | రేపు ఉదయం alarm పెట్టు | 700 |
+| `b` | whole sentence in English letters | repu udayam alarm pettu | 750 |
+| `b_swap` | the same, with common words in English | tomorrow morning alarm pettu | 750 |
+| `c_en` | common Telugu words swapped for English, in English letters | tomorrow morning alarm పెట్టు | 400 |
+| `c_te` | the same, in Telugu letters | టుమారో మార్నింగ్ అలారం పెట్టు | 400 |
+
+- **Labels are still the user's own words.** The same word-by-word change is made to the text and
+  to its labels: "repu udayam alarm pettu" has `date_text: "repu"`, never "రేపు".
+- A word with two spellings ("repu", "reepu") gets one of them for the whole row.
+- Only rows whose labels are whole words copied from the text are used for copies.
+- Nothing that matches a dev or test sentence, in any style, is added.
+
+New files in `data/processed/`:
+
+| File | Rows | Use |
+|---|---|---|
+| `train_v2.jsonl` | 5,987 | training version 2 |
+| `dev100_a.jsonl`, `dev100_b.jsonl`, `dev100_c.jsonl` | 100 each | scoring only: the 100 scored dev rows in each style |
+| `dev_loss_v2.jsonl` | 200 | choosing the best checkpoint: 50 original, 50 a, 50 b, 50 c, none of them scored |
+
+Copies also have `"style"` and `"from_id"` (the row they were made from).
+Check the data with `python scripts/check_v2_dataset.py --tokens`.
+
+Data: MASSIVE by Amazon (FitzGerald et al., 2022), CC BY 4.0, modified.
