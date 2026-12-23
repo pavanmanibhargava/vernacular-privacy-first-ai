@@ -1,0 +1,507 @@
+{
+  "rows": 740,
+  "scores": {
+    "untrained": {
+      "whole_answer": {
+        "count": 252,
+        "total": 740,
+        "rate": 0.34054054054054056
+      },
+      "details_said": {
+        "count": 276,
+        "total": 741,
+        "rate": 0.3724696356275304
+      },
+      "rows": 740,
+      "json_parse": {
+        "count": 740,
+        "total": 740,
+        "rate": 1.0
+      },
+      "parse_failures": 0,
+      "intent_accuracy": {
+        "count": 581,
+        "total": 740,
+        "rate": 0.7851351351351351
+      },
+      "unsupported_accuracy": {
+        "count": 82,
+        "total": 100,
+        "rate": 0.82
+      },
+      "field_match": {
+        "date_text": {
+          "count": 289,
+          "total": 372,
+          "rate": 0.7768817204301075
+        },
+        "time_text": {
+          "count": 286,
+          "total": 372,
+          "rate": 0.7688172043010753
+        },
+        "repeat_text": {
+          "count": 358,
+          "total": 372,
+          "rate": 0.9623655913978495
+        },
+        "event_text": {
+          "count": 121,
+          "total": 288,
+          "rate": 0.4201388888888889
+        },
+        "people_text": {
+          "count": 248,
+          "total": 288,
+          "rate": 0.8611111111111112
+        },
+        "place_text": {
+          "count": 276,
+          "total": 288,
+          "rate": 0.9583333333333334
+        },
+        "list_text": {
+          "count": 68,
+          "total": 127,
+          "rate": 0.5354330708661418
+        },
+        "item_text": {
+          "count": 99,
+          "total": 127,
+          "rate": 0.7795275590551181
+        }
+      },
+      "field_match_when_said": {
+        "date_text": {
+          "count": 91,
+          "total": 160,
+          "rate": 0.56875
+        },
+        "time_text": {
+          "count": 33,
+          "total": 112,
+          "rate": 0.29464285714285715
+        },
+        "repeat_text": {
+          "count": 3,
+          "total": 10,
+          "rate": 0.3
+        },
+        "event_text": {
+          "count": 44,
+          "total": 165,
+          "rate": 0.26666666666666666
+        },
+        "people_text": {
+          "count": 26,
+          "total": 55,
+          "rate": 0.4727272727272727
+        },
+        "place_text": {
+          "count": 7,
+          "total": 16,
+          "rate": 0.4375
+        },
+        "list_text": {
+          "count": 27,
+          "total": 54,
+          "rate": 0.5
+        },
+        "item_text": {
+          "count": 9,
+          "total": 26,
+          "rate": 0.34615384615384615
+        }
+      },
+      "invented_overall": {
+        "count": 152,
+        "total": 2243,
+        "rate": 0.06776638430673206
+      },
+      "invented": {
+        "date_text": {
+          "count": 18,
+          "total": 305,
+          "rate": 0.05901639344262295
+        },
+        "time_text": {
+          "count": 9,
+          "total": 347,
+          "rate": 0.025936599423631124
+        },
+        "repeat_text": {
+          "count": 9,
+          "total": 484,
+          "rate": 0.01859504132231405
+        },
+        "event_text": {
+          "count": 59,
+          "total": 189,
+          "rate": 0.31216931216931215
+        },
+        "people_text": {
+          "count": 11,
+          "total": 339,
+          "rate": 0.032448377581120944
+        },
+        "place_text": {
+          "count": 3,
+          "total": 381,
+          "rate": 0.007874015748031496
+        },
+        "list_text": {
+          "count": 32,
+          "total": 85,
+          "rate": 0.3764705882352941
+        },
+        "item_text": {
+          "count": 11,
+          "total": 113,
+          "rate": 0.09734513274336283
+        }
+      },
+      "extra_values": 10,
+      "cut_off": 0,
+      "seconds": {
+        "median": 3.36,
+        "slowest": 7614.22
+      }
+    },
+    "v1": {
+      "whole_answer": {
+        "count": 511,
+        "total": 740,
+        "rate": 0.6905405405405406
+      },
+      "details_said": {
+        "count": 562,
+        "total": 741,
+        "rate": 0.7584345479082322
+      },
+      "rows": 740,
+      "json_parse": {
+        "count": 740,
+        "total": 740,
+        "rate": 1.0
+      },
+      "parse_failures": 0,
+      "intent_accuracy": {
+        "count": 678,
+        "total": 740,
+        "rate": 0.9162162162162162
+      },
+      "unsupported_accuracy": {
+        "count": 94,
+        "total": 100,
+        "rate": 0.94
+      },
+      "field_match": {
+        "date_text": {
+          "count": 412,
+          "total": 456,
+          "rate": 0.9035087719298246
+        },
+        "time_text": {
+          "count": 406,
+          "total": 456,
+          "rate": 0.8903508771929824
+        },
+        "repeat_text": {
+          "count": 451,
+          "total": 456,
+          "rate": 0.9890350877192983
+        },
+        "event_text": {
+          "count": 301,
+          "total": 363,
+          "rate": 0.8292011019283747
+        },
+        "people_text": {
+          "count": 340,
+          "total": 363,
+          "rate": 0.9366391184573003
+        },
+        "place_text": {
+          "count": 355,
+          "total": 363,
+          "rate": 0.977961432506887
+        },
+        "list_text": {
+          "count": 101,
+          "total": 128,
+          "rate": 0.7890625
+        },
+        "item_text": {
+          "count": 122,
+          "total": 128,
+          "rate": 0.953125
+        }
+      },
+      "field_match_when_said": {
+        "date_text": {
+          "count": 148,
+          "total": 180,
+          "rate": 0.8222222222222222
+        },
+        "time_text": {
+          "count": 98,
+          "total": 141,
+          "rate": 0.6950354609929078
+        },
+        "repeat_text": {
+          "count": 10,
+          "total": 14,
+          "rate": 0.7142857142857143
+        },
+        "event_text": {
+          "count": 154,
+          "total": 193,
+          "rate": 0.7979274611398963
+        },
+        "people_text": {
+          "count": 51,
+          "total": 60,
+          "rate": 0.85
+        },
+        "place_text": {
+          "count": 9,
+          "total": 16,
+          "rate": 0.5625
+        },
+        "list_text": {
+          "count": 38,
+          "total": 55,
+          "rate": 0.6909090909090909
+        },
+        "item_text": {
+          "count": 22,
+          "total": 26,
+          "rate": 0.8461538461538461
+        }
+      },
+      "invented_overall": {
+        "count": 72,
+        "total": 2243,
+        "rate": 0.03209986625055729
+      },
+      "invented": {
+        "date_text": {
+          "count": 12,
+          "total": 305,
+          "rate": 0.03934426229508197
+        },
+        "time_text": {
+          "count": 7,
+          "total": 347,
+          "rate": 0.020172910662824207
+        },
+        "repeat_text": {
+          "count": 1,
+          "total": 484,
+          "rate": 0.002066115702479339
+        },
+        "event_text": {
+          "count": 24,
+          "total": 189,
+          "rate": 0.12698412698412698
+        },
+        "people_text": {
+          "count": 15,
+          "total": 339,
+          "rate": 0.04424778761061947
+        },
+        "place_text": {
+          "count": 1,
+          "total": 381,
+          "rate": 0.0026246719160104987
+        },
+        "list_text": {
+          "count": 10,
+          "total": 85,
+          "rate": 0.11764705882352941
+        },
+        "item_text": {
+          "count": 2,
+          "total": 113,
+          "rate": 0.017699115044247787
+        }
+      },
+      "extra_values": 0,
+      "cut_off": 0,
+      "seconds": {
+        "median": 3.43,
+        "slowest": 6.44
+      }
+    },
+    "v2": {
+      "whole_answer": {
+        "count": 520,
+        "total": 740,
+        "rate": 0.7027027027027027
+      },
+      "details_said": {
+        "count": 571,
+        "total": 741,
+        "rate": 0.7705802968960864
+      },
+      "rows": 740,
+      "json_parse": {
+        "count": 740,
+        "total": 740,
+        "rate": 1.0
+      },
+      "parse_failures": 0,
+      "intent_accuracy": {
+        "count": 675,
+        "total": 740,
+        "rate": 0.9121621621621622
+      },
+      "unsupported_accuracy": {
+        "count": 94,
+        "total": 100,
+        "rate": 0.94
+      },
+      "field_match": {
+        "date_text": {
+          "count": 414,
+          "total": 454,
+          "rate": 0.9118942731277533
+        },
+        "time_text": {
+          "count": 406,
+          "total": 454,
+          "rate": 0.8942731277533039
+        },
+        "repeat_text": {
+          "count": 444,
+          "total": 454,
+          "rate": 0.9779735682819384
+        },
+        "event_text": {
+          "count": 302,
+          "total": 361,
+          "rate": 0.8365650969529086
+        },
+        "people_text": {
+          "count": 341,
+          "total": 361,
+          "rate": 0.9445983379501385
+        },
+        "place_text": {
+          "count": 353,
+          "total": 361,
+          "rate": 0.9778393351800554
+        },
+        "list_text": {
+          "count": 102,
+          "total": 127,
+          "rate": 0.8031496062992126
+        },
+        "item_text": {
+          "count": 121,
+          "total": 127,
+          "rate": 0.952755905511811
+        }
+      },
+      "field_match_when_said": {
+        "date_text": {
+          "count": 157,
+          "total": 179,
+          "rate": 0.8770949720670391
+        },
+        "time_text": {
+          "count": 97,
+          "total": 136,
+          "rate": 0.7132352941176471
+        },
+        "repeat_text": {
+          "count": 7,
+          "total": 14,
+          "rate": 0.5
+        },
+        "event_text": {
+          "count": 154,
+          "total": 191,
+          "rate": 0.806282722513089
+        },
+        "people_text": {
+          "count": 51,
+          "total": 59,
+          "rate": 0.864406779661017
+        },
+        "place_text": {
+          "count": 9,
+          "total": 16,
+          "rate": 0.5625
+        },
+        "list_text": {
+          "count": 38,
+          "total": 55,
+          "rate": 0.6909090909090909
+        },
+        "item_text": {
+          "count": 22,
+          "total": 26,
+          "rate": 0.8461538461538461
+        }
+      },
+      "invented_overall": {
+        "count": 78,
+        "total": 2243,
+        "rate": 0.034774855104770394
+      },
+      "invented": {
+        "date_text": {
+          "count": 18,
+          "total": 305,
+          "rate": 0.05901639344262295
+        },
+        "time_text": {
+          "count": 9,
+          "total": 347,
+          "rate": 0.025936599423631124
+        },
+        "repeat_text": {
+          "count": 3,
+          "total": 484,
+          "rate": 0.006198347107438017
+        },
+        "event_text": {
+          "count": 23,
+          "total": 189,
+          "rate": 0.12169312169312169
+        },
+        "people_text": {
+          "count": 14,
+          "total": 339,
+          "rate": 0.04129793510324484
+        },
+        "place_text": {
+          "count": 1,
+          "total": 381,
+          "rate": 0.0026246719160104987
+        },
+        "list_text": {
+          "count": 8,
+          "total": 85,
+          "rate": 0.09411764705882353
+        },
+        "item_text": {
+          "count": 2,
+          "total": 113,
+          "rate": 0.017699115044247787
+        }
+      },
+      "extra_values": 0,
+      "cut_off": 0,
+      "seconds": {
+        "median": 3.47,
+        "slowest": 6.17
+      }
+    }
+  },
+  "v2_against_v1": {
+    "newly_right": 40,
+    "newly_wrong": 31
+  }
+}
