@@ -14,9 +14,17 @@ assistant for alarms, calendar events and lists.
 - Do not use real phone numbers, addresses or other private details. Any name is fine.
 - Send the clips (any phone format) and the messages (one per line, numbered) back to me.
 
-**Permission:** your clips and messages are used only to test this project. They stay on
-my laptop and are not published or used to train the model. Please reply "I agree" before
-sending them. You can ask me to delete them at any time.
+**Permission** (updated 23 December 2026). Please read this and reply "I agree" before sending
+anything:
+
+- **What they are for:** I use your clips and messages only to find mistakes in this project and
+  to test it. They are never used to train the model.
+- **What is published:** only scores, such as "8 of 11 right". Your recordings, sentences and name
+  are not published.
+- **Voice clips:** the sentences you say are written down, and an AI tool sees them to help me draft
+  the correct answers. I check every answer myself.
+- **Typed messages:** I write the correct answers myself. I do not show your messages to an AI tool.
+- **Deleting:** you can ask me to delete your clips and messages at any time.
 
 ## Alarms
 
