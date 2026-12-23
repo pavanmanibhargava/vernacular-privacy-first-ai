@@ -1,0 +1,250 @@
+{
+  "measured_at": "2026-12-23T11:49:22",
+  "provisional": true,
+  "model": "gemma-4-E2B-v2-Q4_K_M.gguf",
+  "free_gb_before": 3.33,
+  "enough_free_memory": false,
+  "plugged_in": true,
+  "loading": {
+    "text_model": 8.36,
+    "shruti": 4.24
+  },
+  "typed": {
+    "seconds": {
+      "total": {
+        "first": 2.0,
+        "median": 3.45,
+        "slowest": 7.28
+      },
+      "model": {
+        "first": 1.94,
+        "median": 3.41,
+        "slowest": 7.15
+      }
+    },
+    "runs": [
+      {
+        "id": "massive-5336",
+        "intent": "alarm_query",
+        "total": 2.0,
+        "model": 1.94,
+        "shown": "records"
+      },
+      {
+        "id": "massive-6035",
+        "intent": "alarm_set",
+        "total": 0.69,
+        "model": 0.62,
+        "shown": "unsupported"
+      },
+      {
+        "id": "massive-6912",
+        "intent": "calendar_query",
+        "total": 3.65,
+        "model": 3.55,
+        "shown": "records"
+      },
+      {
+        "id": "massive-7684",
+        "intent": "calendar_set",
+        "total": 3.4,
+        "model": 3.34,
+        "shown": "form"
+      },
+      {
+        "id": "massive-7720",
+        "intent": "calendar_query",
+        "total": 3.45,
+        "model": 3.41,
+        "shown": "records"
+      },
+      {
+        "id": "massive-8287",
+        "intent": "calendar_remove",
+        "total": 3.98,
+        "model": 3.93,
+        "shown": "records"
+      },
+      {
+        "id": "massive-8325",
+        "intent": "calendar_set",
+        "total": 4.65,
+        "model": 4.6,
+        "shown": "form"
+      },
+      {
+        "id": "massive-8609",
+        "intent": "calendar_set",
+        "total": 4.5,
+        "model": 4.43,
+        "shown": "records"
+      },
+      {
+        "id": "massive-8751",
+        "intent": "calendar_set",
+        "total": 4.53,
+        "model": 4.47,
+        "shown": "records"
+      },
+      {
+        "id": "massive-8783",
+        "intent": "calendar_query",
+        "total": 3.9,
+        "model": 3.81,
+        "shown": "records"
+      },
+      {
+        "id": "massive-8808",
+        "intent": "calendar_set",
+        "total": 4.22,
+        "model": 4.14,
+        "shown": "records"
+      },
+      {
+        "id": "massive-8834",
+        "intent": "calendar_remove",
+        "total": 5.18,
+        "model": 5.07,
+        "shown": "records"
+      },
+      {
+        "id": "massive-8859",
+        "intent": "calendar_query",
+        "total": 7.28,
+        "model": 7.15,
+        "shown": "records"
+      },
+      {
+        "id": "massive-10626",
+        "intent": "lists_createoradd",
+        "total": 2.43,
+        "model": 2.33,
+        "shown": "form"
+      },
+      {
+        "id": "massive-10685",
+        "intent": "lists_query",
+        "total": 2.31,
+        "model": 2.21,
+        "shown": "records"
+      },
+      {
+        "id": "massive-10758",
+        "intent": "lists_query",
+        "total": 2.8,
+        "model": 2.72,
+        "shown": "records"
+      },
+      {
+        "id": "massive-11079",
+        "intent": "lists_remove",
+        "total": 2.1,
+        "model": 2.02,
+        "shown": "records"
+      },
+      {
+        "id": "massive-943",
+        "intent": "unsupported",
+        "total": 0.97,
+        "model": 0.9,
+        "shown": "unsupported"
+      },
+      {
+        "id": "massive-2693",
+        "intent": "unsupported",
+        "total": 0.94,
+        "model": 0.84,
+        "shown": "unsupported"
+      },
+      {
+        "id": "massive-15538",
+        "intent": "unsupported",
+        "total": 0.94,
+        "model": 0.87,
+        "shown": "unsupported"
+      }
+    ]
+  },
+  "voice": {
+    "seconds": {
+      "total": {
+        "first": 3.97,
+        "median": 3.19,
+        "slowest": 3.38
+      },
+      "speech": {
+        "first": 0.89,
+        "median": 0.38,
+        "slowest": 0.41
+      },
+      "model": {
+        "first": 2.89,
+        "median": 2.64,
+        "slowest": 2.86
+      }
+    },
+    "runs": [
+      {
+        "heard": "రేబు ఉదయం ఏడింటికి alarm పెట్టు",
+        "speech": 0.89,
+        "total": 3.97,
+        "model": 2.89,
+        "shown": "form"
+      },
+      {
+        "heard": "రేబు ఉదయం ఏడింటికి alarm పెట్టు",
+        "speech": 0.38,
+        "total": 3.16,
+        "model": 2.63,
+        "shown": "form"
+      },
+      {
+        "heard": "రేబు ఉదయం ఏడింటికి alarm పెట్టు",
+        "speech": 0.39,
+        "total": 3.38,
+        "model": 2.86,
+        "shown": "form"
+      },
+      {
+        "heard": "రేబు ఉదయం ఏడింటికి alarm పెట్టు",
+        "speech": 0.41,
+        "total": 3.23,
+        "model": 2.64,
+        "shown": "form"
+      },
+      {
+        "heard": "రేబు ఉదయం ఏడింటికి alarm పెట్టు",
+        "speech": 0.37,
+        "total": 3.06,
+        "model": 2.5,
+        "shown": "form"
+      }
+    ]
+  },
+  "memory": {
+    "typed_only": {
+      "in_use_gb": {
+        "app": 0.07,
+        "llama_server": 2.52,
+        "total": 2.59
+      },
+      "peak_gb": {
+        "app": 0.07,
+        "total": 2.59,
+        "llama_server": 2.52
+      }
+    },
+    "with_voice": {
+      "in_use_gb": {
+        "app": 0.39,
+        "llama_server": 2.52,
+        "total": 2.91
+      },
+      "peak_gb": {
+        "app": 0.66,
+        "llama_server": 2.52,
+        "total": 3.18
+      }
+    }
+  }
+}
