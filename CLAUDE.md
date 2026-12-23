@@ -350,5 +350,34 @@ Update this at the end of each day.
     ("repu udayam 7 ki alarm pettu") and one spoken command ("రేపు ఉదయం ఆరు గంటలకు alarm పెట్టు") were
     understood and saved with the right date and time. The app was started 21 s before Wi-Fi went off, so
     starting it offline is not tested yet: do that in the demo video.
-  - **Still open:** final test on friends 3 to 6 (once), after Windows is reinstalled. v1 was not timed
-    again, so do not report a v1 speed.
+  - **Final test, MASSIVE part: done, accepted as final. Do not run it again.** `scripts/final_test.py`
+    (committed first, `fd62bd8`), 740 test rows, same prompt without examples, no errors.
+    Files: `results/final/`.
+
+    | Final | Untrained | v1 | v2 |
+    |---|---|---|---|
+    | Whole answer right | 34.1% (252/740) | 69.1% (511/740) | 70.3% (520/740) |
+    | Correct action (intent) | 78.5% (581/740) | 91.6% (678/740) | 91.2% (675/740) |
+    | Correct details | 37.2% (276/741) | 75.8% (562/741) | 77.1% (571/741) |
+    | Invented values (lower is better) | 6.8% (152/2243) | 3.2% (72/2243) | 3.5% (78/2243) |
+    | Unsupported commands spotted | 82.0% (82/100) | 94.0% (94/100) | 94.0% (94/100) |
+
+    "Correct details" counts every detail that was said, also when the intent was wrong. Dev whole-answer
+    scores were 37%, 68% and 72%. Training clearly helped (untrained to v2: 284 fixed, 16 broken). v2 is
+    not clearly better than v1 on Telugu script (40 fixed, 31 broken, could be chance). Its clear gain is
+    for English letters, on dev only. Invented values rose slightly from v1 to v2.
+  - **v2's 5 most common mistakes** (220 wrong answers, sorted by simple rules, so approximate; one answer
+    can have more than one). Only for explaining the results: never use them to improve the model.
+    1. Right detail, different edges, 86: label `వచ్చే సోమవారం`, v2 `సోమవారం`.
+    2. Mixed up two supported intents, 44: "పది నిమిషాల తర్వాత నాకు గుర్తు చేయండి", label `calendar_set`,
+       v2 `alarm_set`.
+    3. Filled a field the label leaves empty, 42: the event `సమావేశం`.
+    4. Put words in the wrong field, 33: part of "every Tuesday" (`మంగళవారం`) in the date.
+    5. Left out a detail, 16: the list name `సరుకులు`.
+
+    Some of these are questionable labels: label `నెలలో`, v2 `ప్రస్తుత నెలలో` (this month).
+  - **Laptop sleep during that run:** it slept from about 16:24 to 18:31, probably because it was unplugged
+    at 16:18. The run carried on by itself and the answers are not affected. One untrained answer shows
+    7,614 s because of it, so never report the untrained model's slowest time. Medians are fine (3.4 to 3.5 s).
+  - **Still open:** final test on friends 3 to 6 and on typed messages from friends (once each), after Windows
+    is reinstalled. v1 was not timed again in the app, so do not report a v1 speed.

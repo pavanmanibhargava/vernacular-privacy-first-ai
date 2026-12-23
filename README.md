@@ -2,13 +2,13 @@
 
 > An offline Telugu voice and text assistant. You speak or type an alarm, calendar or list command in Telugu or mixed Telugu-English, and it saves a structured record on your laptop. After setup, it needs no internet.
 
-![Status](https://img.shields.io/badge/status-final%20test%20pending-orange)
+![Status](https://img.shields.io/badge/status-final%20test%20partly%20done-orange)
 ![Python](https://img.shields.io/badge/python-3.13-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-> **Status (23 December 2026):** the app works, by voice and by typing, with Wi-Fi off. The final test has not been run yet. All scores below are **development scores**: they come from data used to compare versions, so the final scores may be lower.
+> **Status (23 December 2026):** the app works, by voice and by typing, with Wi-Fi off. The final test is done for the 740 MASSIVE commands, but not yet for friends' voice clips and typed messages. Every score below is labelled **dev** (used while building) or **final** (run once at the end).
 
-![Bar chart of fully correct answers on 100 dev commands: untrained model 37%, untrained with 3 examples 39%, version 1 68%, version 2 72%](results/charts/models.svg)
+![Bar chart of fully correct answers. Untrained model: 37% dev, 34.1% final. Untrained with 3 examples: 39% dev only. Version 1: 68% dev, 69.1% final. Version 2: 72% dev, 70.3% final](results/charts/models.svg)
 
 ---
 
@@ -53,28 +53,39 @@ Typed text --------------------------------+
 
 ### Text model
 
-Each version answered the same 100 dev commands in Telugu script. No model was trained on them.
+Two sets of Telugu-script commands from MASSIVE, neither used for training:
 
-| | Untrained, no examples | Untrained, 3 examples | Version 1 | Version 2 |
-|---|---|---|---|---|
-| **Whole answer right** | 37% | 39% | 68% | **72%** |
-| Correct action (intent) | 84% | 75% | 88% | **91%** |
-| Correct details, when the action is right | 42% (41/98) | 42% (34/81) | 78% (75/96) | **81%** (79/98) |
-| Invented values (lower is better) | 6.6% (19/287) | 3.1% (9/287) | **2.1%** (6/287) | 2.8% (8/287) |
-| Valid JSON | 100% | 100% | 100% | 100% |
+- **Dev:** 100 commands, used to compare versions while building.
+- **Final:** 740 commands, run once at the end. **These are the scores to trust.**
+
+| | Untrained, dev | Untrained, **final** | Version 1, dev | Version 1, **final** | Version 2, dev | Version 2, **final** |
+|---|---|---|---|---|---|---|
+| **Whole answer right** | 37.0% (37/100) | **34.1% (252/740)** | 68.0% (68/100) | **69.1% (511/740)** | 72.0% (72/100) | **70.3% (520/740)** |
+| Correct action (intent) | 84.0% (84/100) | 78.5% (581/740) | 88.0% (88/100) | 91.6% (678/740) | 91.0% (91/100) | 91.2% (675/740) |
+| Correct details | 37.5% (42/112) | 37.2% (276/741) | 75.0% (84/112) | 75.8% (562/741) | 78.6% (88/112) | 77.1% (571/741) |
+| Invented values (lower is better) | 6.6% (19/287) | 6.8% (152/2243) | 2.1% (6/287) | 3.2% (72/2243) | 2.8% (8/287) | 3.5% (78/2243) |
+| Unsupported commands spotted | 84.6% (11/13) | 82.0% (82/100) | 92.3% (12/13) | 94.0% (94/100) | 92.3% (12/13) | 94.0% (94/100) |
+
+- **Training clearly helped:** fully correct answers went from 34% to about 70% on the final test.
+- **Version 2 is not clearly better than version 1 on Telugu script.** On the final test it fixed 40 answers and broke 31, which could be chance. Its clear gain, measured on dev only, is for commands typed in English letters (next section).
+- **Version 2 invents slightly more values than version 1:** 3.5% against 3.2% on the final test.
+- **Dev was a fair guide:** the whole-answer scores differ by less than 3 points.
+
+How to read the table:
 
 - **Whole answer right** = the action and every detail match the label exactly, with nothing extra.
-- **Correct details** = dates, times, people and so on that the user really said. The totals differ because only answers with the right action are counted.
+- **Correct details** = dates, times, people and so on that the user really said, over all commands.
 - **Invented values** = the model filled a detail that should be empty.
+- Every answer was valid JSON. All three models got the same prompt, without examples. With 3 examples in the prompt, the untrained model reached 39% whole answers on dev.
 - **Version 1** was trained on 2,987 Telugu-script commands. **Version 2** also saw 3,000 copies of them in mixed and English-letter styles.
 
-### Writing styles
+### Writing styles (dev only)
 
 ![Bar chart of fully correct answers for version 1 and version 2. Telugu script: 68% and 72%. English words in English letters: 70% and 72%. All in English letters: 35% and 68%. Common words in English: 65% and 73%](results/charts/styles.svg)
 
-The clear gain is for commands written **fully in English letters: 35% to 68%** (35 answers newly right, 2 newly wrong). The other differences are small and could partly be chance. Version 2 is worse in a few places: for example, it invents slightly more values.
+The clear gain is for commands written **fully in English letters: 35% to 68%** (35 answers newly right, 2 newly wrong). The other differences are small and could partly be chance. The final MASSIVE test is all in Telugu script, so it does not check this gain.
 
-### Voice
+### Voice (development clips)
 
 A small test on 6 clips from 2 friends, recorded with permission. These two friends recorded **sentences that were suggested to them**, and the clips were also used to find mistakes, so treat the numbers as rough. Versions 1 and 2 gave the same answers.
 
@@ -105,13 +116,14 @@ With Wi-Fi off, one typed and one spoken alarm command were understood and saved
 
 ### Final test
 
-_Not run yet._ It will be run once, on data never used for training or for choosing between versions. Each kind of data gets its own score:
+Each kind of data is run once and gets its own score. None of it was used for training or for choosing between versions. The MASSIVE part is done. Version 2:
 
 | Measure | MASSIVE test commands (740) | Voice clips from 4 other friends (11) | Typed messages from friends (being collected) |
 |---|---|---|---|
-| Correct action (intent) | not run yet | not run yet | not run yet |
-| Correct details | not run yet | not run yet | not run yet |
-| Invented values | not run yet | not run yet | not run yet |
+| Whole answer right | **70.3% (520/740)** | not run yet | not run yet |
+| Correct action (intent) | 91.2% (675/740) | not run yet | not run yet |
+| Correct details | 77.1% (571/741) | not run yet | not run yet |
+| Invented values | 3.5% (78/2243) | not run yet | not run yet |
 
 ### How the friends' data was handled
 
@@ -123,7 +135,7 @@ _Not run yet._ It will be run once, on data never used for training or for choos
 ## ⚠️ Known limitations
 
 - **Voice details are often wrong** and need checking, as shown above.
-- **The tests are small:** 100 dev commands and 6 voice clips.
+- **Some tests are small:** the voice test has 6 clips, and English-letter typing was only tested on 100 dev commands.
 - **"Every Monday" can lose the "every".** The training data labels ప్రతి (every) with a weekday in three different ways. The app notices and asks. Details: [docs/v2_data_plan.md](docs/v2_data_plan.md#known-issues-kept-on-purpose).
 - **Some labels in the dataset are inconsistent,** for example whether గంటలకు ("o'clock") belongs to the time. This limits the score any model can reach.
 - **English-letter training data was made by word lists,** not written by people, so real spellings may vary more.
@@ -212,7 +224,8 @@ Friends' recordings, raw downloads, model files and saved records are never comm
 - [x] Train and score version 2 (mixed and English-letter text)
 - [x] Build the app with voice, editing, questions and warnings
 - [x] Measure speed and memory, and test with Wi-Fi off
-- [ ] Run the final test once
+- [x] Run the final test once on the MASSIVE commands
+- [ ] Run the final test once on friends' voice clips and typed messages
 - [ ] Record a demo video with Wi-Fi off
 
 ## 🙏 Acknowledgements
