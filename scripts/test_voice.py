@@ -6,7 +6,7 @@ For each clip the model answers twice:
 The gap between the two shows how much the speech errors cost.
 
 By default only friends 1 and 2 are used: we may look at their mistakes and improve things.
-Friends 3 to 6 are the final test. They need --final, which should be run once, at the end.
+Friends 3 to 6 are the final test, which is in scripts/final_test.py.
 
 Everything is written to data/friend_clips/ (ignored by git), because friends' words are private.
 If the laptop crashes, run the same command again: finished steps are skipped.
@@ -14,7 +14,6 @@ If the laptop crashes, run the same command again: finished steps are skipped.
 Run from the project root:
     python scripts/test_voice.py            # friends 1 and 2
     python scripts/test_voice.py --version v2   # the same with version 2
-    python scripts/test_voice.py --final    # friends 3 to 6: final test only
 """
 
 import argparse
@@ -201,14 +200,12 @@ def report(clips: list[dict], done: dict[str, dict], version: str) -> dict:
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser()
-    parser.add_argument("--final", action="store_true",
-                        help="use friends 3 to 6. Final test: run once, after all changes are done")
     parser.add_argument("--version", choices=("v1", "v2"), default="v1", help="which trained model answers")
     args = parser.parse_args()
 
-    name = "final" if args.final else "tuning"
+    name = "tuning"
     model = V1_MODEL if args.version == "v1" else find_v2()
-    clips = load_clips(FINAL_FRIENDS if args.final else TUNING_FRIENDS)
+    clips = load_clips(TUNING_FRIENDS)
     print(f"{name}: {len(clips)} clips from friends {sorted({int(c['friend']) for c in clips})}")
     if args.version != "v1":  # version 1's files keep their old names
         name = f"{name}_{args.version}"
