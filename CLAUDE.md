@@ -324,3 +324,26 @@ Update this at the end of each day.
   - The app now uses v2 (`settings.toml`). v1 is the backup.
   - **Still open:** final test on friends 3 to 6 (once), time v1 and v2 with enough free RAM,
     Wi-Fi-off test.
+- Day 8 (23 Dec): speed and memory of version 2 measured in the real app code.
+  - **Script** (`scripts/measure_app.py`): 20 typed dev rows and my own test clip 5 times, with a temporary
+    database. The first command is kept apart; medians are of the others. Each run is saved to its own
+    file (`results/speed_memory_*.json`).
+  - **Final numbers to report**, always with the free memory: **3.5 s typed, 3.2 s voice, 3.2 GB peak RAM,
+    measured on the charger with 2.1 to 3.3 GB free**.
+
+    | | Run 1 | Run 2 |
+    |---|---|---|
+    | Free memory before loading | 3.3 GB | 2.1 GB |
+    | **Typed: Go to checked record, median** | 3.5 s | 3.5 s |
+    | **Voice: clip to checked record, median** | 3.2 s | 3.2 s |
+    | Voice: speech to text only, median | 0.4 s | 0.4 s |
+    | **Peak RAM with voice loaded (app + llama-server)** | 3.18 GB | 3.17 GB |
+    | Peak RAM, typed only | 2.59 GB | 2.59 GB |
+
+    Both files are marked provisional because less than 4 GB was free. The medians and peak RAM agree, so
+    they are the final numbers. The slowest typed command (7.3 s, 5.5 s) and the loading times vary more.
+    Not counted: the browser, Streamlit's web server, and the time the user spends checking the voice text.
+  - **Laptop problem:** many unrelated programs crash with c0000005, also after a restart. llama-server
+    crashed once at startup and worked when run again. Cause unknown.
+  - **Still open:** find the cause of the crashes (Windows Memory Diagnostic) before the final test on
+    friends 3 to 6 (once); Wi-Fi-off test. v1 was not timed again, so do not report a v1 speed.
