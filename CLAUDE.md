@@ -344,6 +344,11 @@ Update this at the end of each day.
     they are the final numbers. The slowest typed command (7.3 s, 5.5 s) and the loading times vary more.
     Not counted: the browser, Streamlit's web server, and the time the user spends checking the voice text.
   - **Laptop problem:** many unrelated programs crash with c0000005, also after a restart. llama-server
-    crashed once at startup and worked when run again. Cause unknown.
-  - **Still open:** find the cause of the crashes (Windows Memory Diagnostic) before the final test on
-    friends 3 to 6 (once); Wi-Fi-off test. v1 was not timed again, so do not report a v1 speed.
+    crashed once at startup and worked when run again. The cause is very likely in Windows on this laptop,
+    not in this project.
+  - **Wi-Fi-off test passed:** Wi-Fi was off from 15:30:46 to 15:35:33. In that time one typed command
+    ("repu udayam 7 ki alarm pettu") and one spoken command ("రేపు ఉదయం ఆరు గంటలకు alarm పెట్టు") were
+    understood and saved with the right date and time. The app was started 21 s before Wi-Fi went off, so
+    starting it offline is not tested yet: do that in the demo video.
+  - **Still open:** final test on friends 3 to 6 (once), after Windows is reinstalled. v1 was not timed
+    again, so do not report a v1 speed.
