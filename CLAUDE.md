@@ -349,7 +349,7 @@ Update this at the end of each day.
   - **Wi-Fi-off test passed:** Wi-Fi was off from 15:30:46 to 15:35:33. In that time one typed command
     ("repu udayam 7 ki alarm pettu") and one spoken command ("రేపు ఉదయం ఆరు గంటలకు alarm పెట్టు") were
     understood and saved with the right date and time. The app was started 21 s before Wi-Fi went off, so
-    starting it offline is not tested yet: do that in the demo video.
+    this did not test starting it offline. That was done on Day 10, for the demo video.
   - **Final test, MASSIVE part: done, accepted as final. Do not run it again.** `scripts/final_test.py`
     (committed first, `fd62bd8`), 740 test rows, same prompt without examples, no errors.
     Files: `results/final/`.
@@ -381,7 +381,8 @@ Update this at the end of each day.
     7,614 s because of it, so never report the untrained model's slowest time. Medians are fine (3.4 to 3.5 s).
   - **Still open:** final test on friends 3 to 6 and on typed messages from friends (once each), after Windows
     is reinstalled. v1 was not timed again in the app, so do not report a v1 speed.
-- Day 10 (25 Dec): final test finished. Friends' typed messages and voice clips were run once each.
+- Day 10 (25 Dec): project finished. Final test, new look and demo video done.
+  Friends' typed messages and voice clips were run once each.
   - **Do not run them again, and do not change the model, rules or labels because of these scores.**
     `scripts/final_test.py`, unchanged since `fd62bd8`. No answer is missing and every answer is valid JSON.
     Totals only: `results/final/typed.json`, `results/final/clips.json`. Answers stay in `data/friends/`.
@@ -426,6 +427,10 @@ Update this at the end of each day.
       "Change details" opens by itself for a question, a missed word, a note or a missing detail.
     - Saved page: cards for what is coming up, and past items in a closed "Past (n)" section.
       Repeating ones are never past. "You said" is not shown for list items: the storage code does not return it.
-    - 7 new screen tests, 112 in total, all pass. Real v2 understood the 4 examples. The README screenshot uses made-up
-      data. Not tested yet with the new look: a real voice recording, and Wi-Fi off.
-  - **Still open:** demo video, starting the app with Wi-Fi already off.
+    - 7 new screen tests, 112 in total, all pass. Real v2 understood the 4 examples.
+      The README screenshot uses made-up data.
+  - **Demo video:** https://youtu.be/ZtEoFiNxHK0, linked in the README under the screenshot. The app was started
+    and used with Wi-Fi off, with the new look, one spoken command and some typed ones. This was the last
+    offline test still open.
+  - **Nothing in the 10-day plan is still open.** Left as they are, and said in the README: the trained model is not
+    published, and speech recognition is the weakest part.

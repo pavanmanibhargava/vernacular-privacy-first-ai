@@ -2,15 +2,17 @@
 
 > An offline Telugu voice and text assistant. You speak or type an alarm, calendar or list command in Telugu or mixed Telugu-English, and it saves a structured record on your laptop. After setup, it needs no internet.
 
-![Status](https://img.shields.io/badge/status-final%20test%20done-brightgreen)
+![Status](https://img.shields.io/badge/status-finished-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.13-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-> **Status (25 December 2026):** the app works, by voice and by typing, with Wi-Fi off. The final test is done: 740 MASSIVE commands, 60 typed messages from friends and 11 voice clips from friends. Typing works much better than voice. Every score below is labelled **dev** (used while building) or **final** (run once at the end).
+> **Status (25 December 2026):** the project is finished. The app starts and works with Wi-Fi off, by voice and by typing. The final test is done: 740 MASSIVE commands, 60 typed messages from friends and 11 voice clips from friends. Typing works much better than voice. Every score below is labelled **dev** (used while building) or **final** (run once at the end).
 
 <img src="docs/app_command.png" width="560" alt="The Command page. The typed command 'repu udayam 6 ki alarm pettu' became a card: Set alarm, Sat 26 Dec 2026, 6:00 AM, repeat never, with the user's own words under the date and time, and Save and Cancel buttons">
 
 *The app shows what it understood, and saves nothing until you press Save.*
+
+[Watch the demo (recorded with Wi-Fi off)](https://youtu.be/ZtEoFiNxHK0)
 
 ![Bar chart of fully correct answers. Untrained model: 37% dev, 34.1% final. Untrained with 3 examples: 39% dev only. Version 1: 68% dev, 69.1% final. Version 2: 72% dev, 70.3% final](results/charts/models.svg)
 
@@ -117,6 +119,8 @@ Laptop: Windows 11, Intel i5-1155G7, 12 GB RAM, no NVIDIA graphics card, on the 
 ### Wi-Fi off
 
 With Wi-Fi off, one typed and one spoken alarm command were understood and saved with the right date and time.
+
+For the [demo video](https://youtu.be/ZtEoFiNxHK0), the app was also **started** with Wi-Fi already off, then used with one spoken command and some typed ones.
 
 ### Final test
 
@@ -278,7 +282,7 @@ Friends' recordings, raw downloads, model files and saved records are never comm
 - [x] Measure speed and memory, and test with Wi-Fi off
 - [x] Run the final test once on the MASSIVE commands
 - [x] Run the final test once on friends' voice clips and typed messages
-- [ ] Record a demo video with Wi-Fi off
+- [x] Record a demo video with Wi-Fi off
 
 ## 🙏 Acknowledgements
 
