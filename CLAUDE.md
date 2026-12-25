@@ -83,11 +83,6 @@ Compare the untrained model, version 1 and version 2:
 
 Also report speech word error rate, peak RAM, seconds per command, and a Wi-Fi-off demo.
 
-## Rules for Claude
-
-1. Work one step at a time and wait for my confirmation before the next step.
-2. Explain each file and design choice clearly. I must be able to explain it in an interview.
-
 ## Progress log
 
 Update this at the end of each day.

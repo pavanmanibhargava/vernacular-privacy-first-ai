@@ -290,6 +290,10 @@ Friends' recordings, raw downloads, model files and saved records are never comm
 - **Gemma 4 E2B** by Google, **Shruti Telugu** by udgamlabs (Apache-2.0), **Unsloth** and **llama.cpp**.
 - The friends who recorded voice clips and typed messages.
 
+## How I used AI tools
+
+Built with help from Claude Code (coding) and Gemini (drafting labels). I chose the problem, collected the friends' data, trained the model on Kaggle and tested the app.
+
 ## 📄 License
 
 The code in this project is licensed under the MIT License. See [LICENSE](LICENSE) for details. Datasets and models keep their own licences.
