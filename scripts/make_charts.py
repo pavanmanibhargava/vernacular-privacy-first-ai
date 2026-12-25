@@ -1,9 +1,10 @@
 """Draw the README's charts from the saved results. No model is loaded and nothing is typed in by hand.
 
     results/charts/models.svg   untrained model, version 1 and version 2: 100 dev rows and 740 final test rows
-    results/charts/styles.svg   version 1 and version 2 on those rows in four writing styles
+    results/charts/styles.svg   version 1 and version 2 on the dev rows in four writing styles
+    results/charts/final.svg    version 1 and version 2 in the three parts of the final test
 
-Both show "whole answer right": the intent, every field and no extra value are all correct.
+All show "whole answer right": the intent, every field and no extra value are all correct.
 The charts are SVG (plain text drawings), so no chart library is needed. Version 2 is always blue.
 In models.svg an outlined bar is a dev score and a filled bar is a final score.
 
@@ -36,7 +37,10 @@ def text(x: float, y: float, words: str, size: int = 14, colour: str = INK, more
 
 
 def bar(y: float, value: float, colour: str, data: str = "") -> str:
-    """A bar with round corners only at its end, and its value next to it. data = "dev" (outlined) or "final"."""
+    """A bar with round corners only at its end, and its value next to it.
+
+    data is written after the value: "dev" (outlined bar), "final", or counts such as "(38/60)".
+    """
     end = round(LEFT + value * SCALE, 1)
     fill = f'fill="{colour}"'
     top, bottom = y, y + BAR
@@ -47,7 +51,7 @@ def bar(y: float, value: float, colour: str, data: str = "") -> str:
 
 
 def chart(title: str, subtitle: str, groups: list[tuple[str, list[tuple]]], legend: bool) -> str:
-    """groups: [(label, [(version, value, "dev" or "final" if it matters), ...]), ...]. One group stays together."""
+    """groups: [(label, [(version, value, words after the value if any), ...]), ...]. One group stays together."""
     parts, y = [text(24, 36, title, 18, more='font-weight="600"'), text(24, 58, subtitle, 13, SOFT_INK)], 84
     if legend:
         for x, colour, name in ((24, COLOURS["other"], "Version 1"), (124, COLOURS["v2"], "Version 2")):
@@ -85,13 +89,25 @@ def main() -> None:
     styles = [("Telugu script", both["original"]), ("English words in English letters", both["a"]),
               ("All in English letters", both["b"]), ("Common words in English", both["c"])]
 
+    def final_part(name: str, kind: str = "") -> list[tuple]:
+        """Version 1 and version 2 in one part of the final test, with the counts next to the percentage."""
+        part = json.loads((rb.RESULTS_DIR / "final" / f"{name}.json").read_text(encoding="utf-8"))["scores"]
+        whole = {v: part[v + kind]["whole_answer"] for v in ("v1", "v2")}
+        return [(v, round(w["rate"] * 100, 1), f"({w['count']}/{w['total']})") for v, w in whole.items()]
+
+    finals = [("MASSIVE commands", final_part("massive")), ("Friends, typed messages", final_part("typed")),
+              ("Friends, voice: speech text", final_part("clips", ", speech text")),
+              ("Friends, voice: true words", final_part("clips", ", true words"))]
+
     OUT_DIR.mkdir(exist_ok=True)
     for name, title, subtitle, groups, legend in (
             ("models", "Training about doubled the fully correct answers",
              "Whole answer right, Telugu script. Outlined: 100 dev commands. Filled: 740 final test commands",
              models, False),
             ("styles", "Version 2 also understands Telugu typed in English letters",
-             "Whole answer right, dev scores: the same 100 commands in four writing styles", styles, True)):
+             "Whole answer right, dev scores: the same 100 commands in four writing styles", styles, True),
+            ("final", "Final test: typing works much better than voice",
+             "Whole answer right. Speech text: what the speech model heard. True words: what was really said", finals, True)):
         (OUT_DIR / f"{name}.svg").write_text(chart(title, subtitle, groups, legend), encoding="utf-8", newline="\n")
         print(name, groups)
 

@@ -2,11 +2,11 @@
 
 > An offline Telugu voice and text assistant. You speak or type an alarm, calendar or list command in Telugu or mixed Telugu-English, and it saves a structured record on your laptop. After setup, it needs no internet.
 
-![Status](https://img.shields.io/badge/status-final%20test%20partly%20done-orange)
+![Status](https://img.shields.io/badge/status-final%20test%20done-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.13-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-> **Status (23 December 2026):** the app works, by voice and by typing, with Wi-Fi off. The final test is done for the 740 MASSIVE commands, but not yet for friends' voice clips and typed messages. Every score below is labelled **dev** (used while building) or **final** (run once at the end).
+> **Status (25 December 2026):** the app works, by voice and by typing, with Wi-Fi off. The final test is done: 740 MASSIVE commands, 60 typed messages from friends and 11 voice clips from friends. Typing works much better than voice. Every score below is labelled **dev** (used while building) or **final** (run once at the end).
 
 ![Bar chart of fully correct answers. Untrained model: 37% dev, 34.1% final. Untrained with 3 examples: 39% dev only. Version 1: 68% dev, 69.1% final. Version 2: 72% dev, 70.3% final](results/charts/models.svg)
 
@@ -67,7 +67,7 @@ Two sets of Telugu-script commands from MASSIVE, neither used for training:
 | Unsupported commands spotted | 84.6% (11/13) | 82.0% (82/100) | 92.3% (12/13) | 94.0% (94/100) | 92.3% (12/13) | 94.0% (94/100) |
 
 - **Training clearly helped:** fully correct answers went from 34% to about 70% on the final test.
-- **Version 2 is not clearly better than version 1 on Telugu script.** On the final test it fixed 40 answers and broke 31, which could be chance. Its clear gain, measured on dev only, is for commands typed in English letters (next section).
+- **Version 2 is not clearly better than version 1 on Telugu script.** On the final test it fixed 40 answers and broke 31, which could be chance. Its clear gain, measured on dev only, is for commands in English letters made from word lists (next section). It did not clearly carry over to [real messages from friends](#final-test).
 - **Version 2 invents slightly more values than version 1:** 3.5% against 3.2% on the final test.
 - **Dev was a fair guide:** the whole-answer scores differ by less than 3 points.
 
@@ -83,7 +83,7 @@ How to read the table:
 
 ![Bar chart of fully correct answers for version 1 and version 2. Telugu script: 68% and 72%. English words in English letters: 70% and 72%. All in English letters: 35% and 68%. Common words in English: 65% and 73%](results/charts/styles.svg)
 
-The clear gain is for commands written **fully in English letters: 35% to 68%** (35 answers newly right, 2 newly wrong). The other differences are small and could partly be chance. The final MASSIVE test is all in Telugu script, so it does not check this gain.
+The clear gain is for commands written **fully in English letters: 35% to 68%** (35 answers newly right, 2 newly wrong). The other differences are small and could partly be chance. The final MASSIVE test is all in Telugu script, so it does not check this gain. The [typed messages from friends](#final-test) do, and there the gain was small.
 
 ### Voice (development clips)
 
@@ -96,7 +96,7 @@ A small test on 6 clips from 2 friends, recorded with permission. These two frie
 | Correct details, from the speech text | **3 of 9** |
 | Correct details, if the speech text had been perfect | 8 of 9 |
 
-**Speech recognition is the weakest part.** The action was always right, but most details were not. This is why the app shows the text it heard before doing anything with it.
+The action was always right, but most details were not. This is why the app shows the text it heard before doing anything with it. The [final voice test](#final-test), with 4 other friends, had even more speech errors.
 
 ### Speed and memory
 
@@ -116,26 +116,74 @@ With Wi-Fi off, one typed and one spoken alarm command were understood and saved
 
 ### Final test
 
-Each kind of data is run once and gets its own score. None of it was used for training or for choosing between versions. The MASSIVE part is done. Version 2:
+![Bar chart of fully correct answers in the final test, version 1 and version 2. MASSIVE: 69.1% and 70.3%. Friends' typed messages: 60% and 63.3%. Friends' voice, speech text: 27.3% and 27.3%. The same clips, true words: 81.8% and 63.6%](results/charts/final.svg)
 
-| Measure | MASSIVE test commands (740) | Voice clips from 4 other friends (11) | Typed messages from friends (being collected) |
-|---|---|---|---|
-| Whole answer right | **70.3% (520/740)** | not run yet | not run yet |
-| Correct action (intent) | 91.2% (675/740) | not run yet | not run yet |
-| Correct details | 77.1% (571/741) | not run yet | not run yet |
-| Invented values | 3.5% (78/2243) | not run yet | not run yet |
+Three kinds of data, each run **once** and scored separately. None of it was used for training or for choosing between versions. The MASSIVE scores are in the [first table](#text-model). The two friends' tests are below.
+
+**In short:**
+
+- **Speech recognition is the weakest part.** From the speech text, only 2 of 16 details were right.
+- **Version 2 is not a clear win over version 1.** It got more actions and details right on typed messages, but it also invented more.
+- **The friends' samples are small:** 60 messages and 11 clips. One answer changes a score by about 2 points for messages and 9 points for clips, so treat these numbers as rough.
+
+#### Typed messages from friends (60 messages, 10 friends)
+
+| | Version 1 | Version 2 |
+|---|---|---|
+| **Whole answer right** | 60.0% (36/60) | 63.3% (38/60) |
+| Correct action (intent) | 76.7% (46/60) | 86.7% (52/60) |
+| Correct details | 65.2% (45/69) | 78.3% (54/69) |
+| Invented values (lower is better) | 1.9% (2/106) | 5.7% (6/106) |
+| Unsupported commands spotted | 100.0% (10/10) | 100.0% (10/10) |
+
+- Version 2 fixed 5 whole answers and broke 3. That is too close to call.
+- **Version 2 invented more details:** 6/106 against 2/106 for version 1.
+- **The big dev gain for English letters did not show up here.** On dev, version 2 went from 35% to 68%, but those commands were made from word lists. With messages typed by real people, it went from 36/60 to 38/60.
+
+#### Voice clips from friends (11 clips, 4 friends)
+
+Each clip was scored twice. **Speech text** is what the speech model wrote down, as in the app. **True words** is what the person really said, written down by hand, so it shows the text model without speech errors.
+
+| | Version 1, speech text | Version 1, true words | Version 2, speech text | Version 2, true words |
+|---|---|---|---|---|
+| **Whole answer right** | 27.3% (3/11) | 81.8% (9/11) | 27.3% (3/11) | 63.6% (7/11) |
+| Correct action (intent) | 90.9% (10/11) | 100.0% (11/11) | 90.9% (10/11) | 100.0% (11/11) |
+| Correct details | 12.5% (2/16) | 62.5% (10/16) | 12.5% (2/16) | 62.5% (10/16) |
+| Invented values (lower is better) | 0.0% (0/17) | 0.0% (0/17) | 0.0% (0/17) | 0.0% (0/17) |
+| Unsupported commands spotted | 100.0% (2/2) | 100.0% (2/2) | 100.0% (2/2) | 100.0% (2/2) |
+
+| Words the speech model got wrong | |
+|---|---|
+| All differences | **63.1% (77/122)** |
+| Not counting English words written in the other script | 52.5% (64/122) |
+
+- **The app still finds the right action** from the speech text (10 of 11), but the details are mostly wrong. This is why the user can correct the text before anything is saved.
+- **With the true words, version 2 got fewer whole answers right than version 1** (7 against 9 of 11). From the speech text they were equal.
 
 ### How the friends' data was handled
 
-- All six friends who recorded clips gave permission. Their recordings and sentences are not published, only the scores.
-- Friends 1 and 2 recorded suggested sentences. Their clips were used to find mistakes, and are not part of the final test.
-- **The correct answers (labels) for the voice clips were drafted with an AI tool and then checked by me.**
-- **While drafting, the AI tool saw the sentences of friends 3 to 6,** who are in the final test. The labels were locked before any voice test, and those clips have not been run through the models yet. Still, that part of the final test is not completely unseen by the tools used to build this project.
+**Typed messages**
+
+- 60 messages in English letters from 10 friends, 6 each, collected for 12 situations I chose. So they are real messages, but not a random sample of what people would ask.
+- **The 12 situations** (a separate list from the 17 in [docs/friend_situations.md](docs/friend_situations.md)): 1 to 3 set, check and remove an alarm; 4 to 6 set, check and remove a calendar event; 7 to 10 create, add to, check and remove from a list; 11 ask about the weather; 12 play a song. Five friends answered 1 to 6, and five other friends answered 7 to 12.
+- **Claude and Gemini saw the messages before the test.** The model was already finished, and nothing in it was changed afterwards.
+- The correct answers (labels) were drafted by Gemini and corrected with Claude. They were **not fully checked by hand**, so a few may be wrong.
+
+**Voice clips**
+
+- 17 clips from 6 friends. Friends 1 and 2 recorded suggested sentences. Their 6 clips were used to find mistakes, and are not part of the final test.
+- The labels were drafted with an AI tool and then checked by me. **While drafting, the AI tool saw the sentences of friends 3 to 6,** who are in the final test. The labels were locked before any voice test.
+
+**Both**
+
+- The friends gave permission and agreed to AI tools being used. Their recordings, messages and names are not published, only the scores.
+- Because AI tools that helped build this project had seen the data, the friends' tests are not completely unseen. The models were never trained on any of it.
 
 ## ⚠️ Known limitations
 
-- **Voice details are often wrong** and need checking, as shown above.
-- **Some tests are small:** the voice test has 6 clips, and English-letter typing was only tested on 100 dev commands.
+- **Speech recognition is the weakest part.** In the final test it got 77 of 122 words wrong, so voice details are often wrong and need checking.
+- **The friends' tests are small:** 60 typed messages and 11 voice clips.
+- **Version 2 invents slightly more details than version 1,** in the final MASSIVE test and on typed messages.
 - **"Every Monday" can lose the "every".** The training data labels ప్రతి (every) with a weekday in three different ways. The app notices and asks. Details: [docs/v2_data_plan.md](docs/v2_data_plan.md#known-issues-kept-on-purpose).
 - **Some labels in the dataset are inconsistent,** for example whether గంటలకు ("o'clock") belongs to the time. This limits the score any model can reach.
 - **English-letter training data was made by word lists,** not written by people, so real spellings may vary more.
@@ -225,14 +273,14 @@ Friends' recordings, raw downloads, model files and saved records are never comm
 - [x] Build the app with voice, editing, questions and warnings
 - [x] Measure speed and memory, and test with Wi-Fi off
 - [x] Run the final test once on the MASSIVE commands
-- [ ] Run the final test once on friends' voice clips and typed messages
+- [x] Run the final test once on friends' voice clips and typed messages
 - [ ] Record a demo video with Wi-Fi off
 
 ## 🙏 Acknowledgements
 
 - **MASSIVE** by Amazon (FitzGerald et al., 2022), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source: [github.com/alexa/massive](https://github.com/alexa/massive). The files in `data/processed/` are modified: filtered to te-IN alarm, calendar and list commands plus a sample of other commands, converted to this project's format, and, for version 2, partly rewritten in English letters (see [docs/schema.md](docs/schema.md)).
 - **Gemma 4 E2B** by Google, **Shruti Telugu** by udgamlabs (Apache-2.0), **Unsloth** and **llama.cpp**.
-- The friends who recorded voice clips.
+- The friends who recorded voice clips and typed messages.
 
 ## 📄 License
 

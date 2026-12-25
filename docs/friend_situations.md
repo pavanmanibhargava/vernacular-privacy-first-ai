@@ -12,9 +12,13 @@ assistant for alarms, calendar events and lists.
   Type in Telugu script or in English letters, whichever you usually use.
 - The voice clip and the typed message can be worded differently.
 - Do not use real phone numbers, addresses or other private details. Any name is fine.
+- **Final typed test (December 2026):** it used its own list of 12 situations, not the 17 below:
+  1 to 3 set, check and remove an alarm; 4 to 6 set, check and remove a calendar event; 7 to 10
+  create, add to, check and remove from a list; 11 ask about the weather; 12 play a song.
+  Five friends answered 1 to 6, and five other friends answered 7 to 12.
 - Send the clips (any phone format) and the messages (one per line, numbered) back to me.
 
-**Permission** (updated 23 December 2026). Please read this and reply "I agree" before sending
+**Permission** (updated 25 December 2026). Please read this and reply "I agree" before sending
 anything:
 
 - **What they are for:** I use your clips and messages only to find mistakes in this project and
@@ -23,7 +27,8 @@ anything:
   are not published.
 - **Voice clips:** the sentences you say are written down, and an AI tool sees them to help me draft
   the correct answers. I check every answer myself.
-- **Typed messages:** I write the correct answers myself. I do not show your messages to an AI tool.
+- **Typed messages:** AI tools (Claude and Gemini) see your messages to help me write the correct
+  answers. These answers are not fully checked by hand.
 - **Deleting:** you can ask me to delete your clips and messages at any time.
 
 ## Alarms

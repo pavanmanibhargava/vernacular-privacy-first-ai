@@ -381,3 +381,40 @@ Update this at the end of each day.
     7,614 s because of it, so never report the untrained model's slowest time. Medians are fine (3.4 to 3.5 s).
   - **Still open:** final test on friends 3 to 6 and on typed messages from friends (once each), after Windows
     is reinstalled. v1 was not timed again in the app, so do not report a v1 speed.
+- Day 10 (25 Dec): final test finished. Friends' typed messages and voice clips were run once each.
+  - **Do not run them again, and do not change the model, rules or labels because of these scores.**
+    `scripts/final_test.py`, unchanged since `fd62bd8`. No answer is missing and every answer is valid JSON.
+    Totals only: `results/final/typed.json`, `results/final/clips.json`. Answers stay in `data/friends/`.
+  - **Typed messages:** 60 in English letters, 10 friends x 6, collected for 12 situations I chose
+    (listed in the README, separate from the 17 in `docs/friend_situations.md`).
+    Claude and Gemini saw them before the test, but the model was already finished. Labels were drafted by
+    Gemini and corrected with Claude, but not fully checked by hand. The friends agreed to AI tools being used.
+
+    | | v1 | v2 |
+    |---|---|---|
+    | **Whole answer right** | 60.0% (36/60) | 63.3% (38/60) |
+    | Correct action (intent) | 76.7% (46/60) | 86.7% (52/60) |
+    | Correct details | 65.2% (45/69) | 78.3% (54/69) |
+    | Invented values (lower is better) | 1.9% (2/106) | 5.7% (6/106) |
+    | Unsupported commands spotted | 100.0% (10/10) | 100.0% (10/10) |
+
+    Whole answers, v1 to v2: 5 fixed, 3 broken. v2 got more actions and details right but invented more
+    (6/106 against 2/106). The big dev gain for English letters (35 to 68) did not show up: those
+    dev commands were made from word lists, not typed by people.
+  - **Voice clips:** 11 from friends 3 to 6.
+
+    | | v1, speech text | v1, true words | v2, speech text | v2, true words |
+    |---|---|---|---|---|
+    | **Whole answer right** | 27.3% (3/11) | 81.8% (9/11) | 27.3% (3/11) | 63.6% (7/11) |
+    | Correct action (intent) | 90.9% (10/11) | 100.0% (11/11) | 90.9% (10/11) | 100.0% (11/11) |
+    | Correct details | 12.5% (2/16) | 62.5% (10/16) | 12.5% (2/16) | 62.5% (10/16) |
+    | Invented values (lower is better) | 0.0% (0/17) | 0.0% (0/17) | 0.0% (0/17) | 0.0% (0/17) |
+    | Unsupported commands spotted | 100.0% (2/2) | 100.0% (2/2) | 100.0% (2/2) | 100.0% (2/2) |
+
+    Shruti word errors: 63.1% (77/122), or 52.5% (64/122) without script differences. On friends 1 and 2,
+    who recorded suggested sentences, it was 38.2% (13/34).
+  - **What to say about it:** speech recognition is the weakest part (details 2/16 from the speech text, 10/16
+    from the true words). v2 is not a clear win over v1. The samples are small, so the numbers are rough.
+  - README, `docs/friend_situations.md` (typed messages are shown to AI tools) and a new chart,
+    `results/charts/final.svg`, are updated.
+  - **Still open:** demo video, starting the app with Wi-Fi already off.
