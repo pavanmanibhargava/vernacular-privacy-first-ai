@@ -417,4 +417,15 @@ Update this at the end of each day.
     from the true words). v2 is not a clear win over v1. The samples are small, so the numbers are rough.
   - README, `docs/friend_situations.md` (typed messages are shown to AI tools) and a new chart,
     `results/charts/final.svg`, are updated.
+  - **New look for the app** (`.streamlit/config.toml`, `src/app.py`): only the screens changed, not the model,
+    prompt, rules, storage, speech or search code.
+    - Light theme in teal and grey, with fonts Windows already has, so nothing is downloaded. The page loaded
+      nothing from outside the laptop. Two small CSS rules colour the cards: Streamlit has no setting for that.
+    - Command page: microphone, box and Go in one card, with 4 example buttons that only fill the box.
+      The result is a card with everything that will be saved, the "You said" words, Save and Cancel.
+      "Change details" opens by itself for a question, a missed word, a note or a missing detail.
+    - Saved page: cards for what is coming up, and past items in a closed "Past (n)" section.
+      Repeating ones are never past. "You said" is not shown for list items: the storage code does not return it.
+    - 7 new screen tests, 112 in total, all pass. Real v2 understood the 4 examples. The README screenshot uses made-up
+      data. Not tested yet with the new look: a real voice recording, and Wi-Fi off.
   - **Still open:** demo video, starting the app with Wi-Fi already off.

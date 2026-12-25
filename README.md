@@ -8,6 +8,10 @@
 
 > **Status (25 December 2026):** the app works, by voice and by typing, with Wi-Fi off. The final test is done: 740 MASSIVE commands, 60 typed messages from friends and 11 voice clips from friends. Typing works much better than voice. Every score below is labelled **dev** (used while building) or **final** (run once at the end).
 
+<img src="docs/app_command.png" width="560" alt="The Command page. The typed command 'repu udayam 6 ki alarm pettu' became a card: Set alarm, Sat 26 Dec 2026, 6:00 AM, repeat never, with the user's own words under the date and time, and Save and Cancel buttons">
+
+*The app shows what it understood, and saves nothing until you press Save.*
+
 ![Bar chart of fully correct answers. Untrained model: 37% dev, 34.1% final. Untrained with 3 examples: 39% dev only. Version 1: 68% dev, 69.1% final. Version 2: 72% dev, 70.3% final](results/charts/models.svg)
 
 ---
@@ -238,7 +242,7 @@ python -m venv .venv
 .venv\Scripts\python -m streamlit run src\app.py
 ```
 
-Run the 105 tests (no model needed):
+Run the 112 tests (no model needed):
 
 ```powershell
 .venv\Scripts\python -m unittest discover -s tests

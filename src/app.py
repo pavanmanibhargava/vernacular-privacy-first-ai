@@ -8,6 +8,7 @@ Streamlit runs this file again from top to bottom after every click. What must b
 between runs (the draft being edited, messages) is in st.session_state.
 """
 
+import re
 import traceback
 from datetime import datetime
 
@@ -32,10 +33,16 @@ state.setdefault("box", 0)         # changes after each recording, which gives a
 state.setdefault("heard", None)    # (kind, text) about the last recording, shown under the microphone
 state.setdefault("recorder", 0)    # changes after each recording, which gives a new, empty recorder
 state.setdefault("version", 0)     # changes when a button changes the draft, so the form shows the new values
+state.setdefault("command_no", 0)  # changes with every command, which gives a new "Change details" section
+state.setdefault("checked", set())  # what "Change details" was already opened for: see show_details()
 
 ACTIONS = {"alarm_set": "Set alarm", "calendar_set": "Add event", "lists_createoradd": "Add to a list"}
+ICONS = {"alarm_set": ":material/alarm:", "calendar_set": ":material/event:", "lists_createoradd": ":material/checklist:"}
+NOT_SET = "Not set yet"
 REPEATS = [None, Repeat("day"), *(Repeat("week", weekdays=(d,)) for d in range(7)), Repeat("week"), Repeat("month"),
            Repeat("year")]
+EXAMPLES = ("repu udayam 6 ki alarm pettu", "friday doctor appointment add cheyi", "shopping list lo bread add cheyi",
+            "na alarms emi unnayi")
 UNSUPPORTED = ("Sorry, I can only help with alarms, calendar events and lists.\n\n"
                "క్షమించండి, నేను అలారాలు, క్యాలెండర్ ఈవెంట్లు మరియు జాబితాల విషయంలో మాత్రమే సహాయం చేయగలను.")
 
@@ -45,6 +52,8 @@ UNSUPPORTED = ("Sorry, I can only help with alarms, calendar events and lists.\n
 def start(draft: Draft | None, message: tuple | None = None, search: Search | None = None) -> None:
     state.draft, state.search, state.confirm, state.message = draft, search, None, message
     state.version += 1
+    state.command_no += 1
+    state.checked = set()
 
 
 def fill_box(text: str) -> None:
@@ -55,6 +64,12 @@ def fill_box(text: str) -> None:
     """
     state.box += 1
     state[f"said_{state.box}"] = text
+
+
+def use_example(text: str) -> None:
+    """An example button only fills the box. The model runs when the user presses Go, never before."""
+    fill_box(text)
+    state.heard = None  # "This is what I heard" would be wrong for an example
 
 
 def use_recording(recording) -> None:
@@ -184,6 +199,40 @@ def delete_confirmed() -> None:
     start(None, ("success", f"Deleted {count}: {'; '.join(text for _, text in state.confirm)}"))
 
 
+# ---------------------------------------------------------------- the look
+
+# Colours, fonts and corners are in .streamlit/config.toml. The theme has no setting for the background of a
+# card, so these two rules add it. "st-key-card..." comes from our own key="card...", which Streamlit documents:
+# it is not one of its internal names. Without these rules the cards are white, and everything still works.
+CARD_STYLE = """<style>
+[class*="st-key-card"] { background-color: #F4F6F7; }
+[class*="st-key-ask"] { background-color: #FFFFFF; }
+</style>"""
+
+
+def card(name: str, **options):
+    """A pale grey box with a border. name must be different for every card on the page."""
+    return st.container(border=True, key=f"card_{name}", **options)
+
+
+def ask_box(name: str):
+    """A white box for a question, inside a grey card."""
+    return st.container(border=True, key=f"ask_{name}")
+
+
+def plain(text: str) -> str:
+    """The user's own words inside formatted text: signs such as * or [ stay signs and are never formatting."""
+    return re.sub(r"([\\`*_{}\[\]()<>#+\-.!|~:$&])", r"\\\1", text)
+
+
+def header() -> None:
+    with st.container(gap="xsmall"):
+        st.title("తెలుగు అసిస్టెంట్", anchor=False)
+        st.markdown("**Telugu Assistant**")
+        st.caption(":material/wifi_off: Works offline. Nothing leaves your laptop.")
+        st.caption(":material/notifications_off: Alarms are saved, but they do not ring.")
+
+
 # ---------------------------------------------------------------- the screens
 
 def list_names() -> list[str]:
@@ -213,14 +262,14 @@ def describe(title: str, day, at, repeat) -> str:
 
 def show_questions(d: Draft, questions: list) -> None:
     for q in questions:
-        with st.container(border=True):
-            st.markdown(f"**{q.text}**")
+        with ask_box(q.field):
+            st.markdown(f":material/help: **{q.text}**")
             if q.options:
                 with st.container(horizontal=True):
                     for i, (text, value) in enumerate(q.options):
                         st.button(text, key=f"answer_{q.field}_{i}_{state.version}", on_click=answer, args=(q.field, value))
             if q.field not in ("title", "items", "list"):
-                st.caption("You can also choose it in the form below.")
+                st.caption("You can also choose it in \"Change details\" below.")
 
 
 def show_form(d: Draft) -> None:
@@ -230,7 +279,7 @@ def show_form(d: Draft) -> None:
         said = d.words.get(words)
         make(title, key=k, on_change=changed, args=(name, k), help=None, **options)
         if said:
-            st.caption(f"You said: {said}")
+            st.caption(f"You said: {plain(said)}")
 
     widget(st.selectbox, "intent", "Action", options=list(ACTIONS), index=list(ACTIONS).index(d.intent),
            format_func=ACTIONS.get)
@@ -259,6 +308,70 @@ def show_form(d: Draft) -> None:
             widget(st.text_input, "place", "Place", "place_text", value=d.place)
 
 
+def summary(d: Draft, asked: set[str]) -> list[tuple[str, str, str, str]]:
+    """Everything that Save will store, as (icon, name, value, field with the user's words).
+
+    The values come from the draft itself, so a change in the form is shown here straight away.
+    asked: the fields with an open question."""
+    if d.intent == "lists_createoradd":
+        name, items = d.list_name.strip(), split_items(d.items)
+        saved = next((x for x in list_names() if same_text(x, name)), None)
+        return [("checklist", "List", saved or (f"{name} (new list)" if name else NOT_SET), "list_text"),
+                ("add_shopping_cart", "Items", ", ".join(items) or (NOT_SET if "items" in asked else "None, only the list"),
+                 "item_text")]
+    event = d.intent == "calendar_set"
+    # A repeat such as "every Friday" can be saved without a first day: it then starts today
+    day = label(d.day) if d.day else NOT_SET if "date" in asked or not d.repeat else "From today"
+    at = label(d.at) if d.at else "All day" if d.all_day and event else NOT_SET
+    rows = [("calendar_today", "Date", day, "date_text"), ("schedule", "Time", at, "time_text"),
+            ("repeat", "Repeat", label(d.repeat), "repeat_text")]
+    if event:
+        rows.insert(0, ("event", "Event", d.title.strip() or NOT_SET, "event_text"))
+        rows += [(icon, name, value.strip(), words) for icon, name, value, words in (
+            ("group", "People", d.people, "people_text"), ("location_on", "Place", d.place, "place_text")) if value.strip()]
+    return rows
+
+
+def show_result(d: Draft) -> None:
+    """The card to check before saving: what was understood, what is unclear, then Save and Cancel."""
+    questions = open_questions(d, datetime.now(), list_names())
+    with card("result"):
+        st.subheader(ACTIONS[d.intent], icon=ICONS[d.intent], anchor=False)
+        st.caption(f"You said: {plain(d.said)}")
+        with st.grid("auto", min_column_width=140):
+            for icon, name, value, words in summary(d, {q.field for q in questions}):
+                with st.container(gap=None):
+                    st.caption(f":material/{icon}: {name}")
+                    st.markdown(f"**{plain(value)}**")
+                    if said := d.words.get(words):
+                        st.caption(f"You said: {plain(said)}")
+        # Everything that needs a look comes before Save, so it cannot be missed
+        for note in d.notes:
+            st.info(note)
+        show_missed(d.missed, d.intent == "lists_createoradd")
+        show_questions(d, questions)
+        with st.container(horizontal=True):
+            st.button("Save", type="primary", icon=":material/check:", on_click=save, disabled=bool(questions))
+            st.button("Cancel", on_click=start, args=(None,))
+        st.caption("Save turns on when every question is answered." if questions else
+                   "Please check the details. Nothing is saved until you press Save.")
+    show_details(d, questions)
+
+
+def show_details(d: Draft, questions: list) -> None:
+    """The full form. It opens by itself when something needs a look. A missing detail is always a question.
+
+    It opens once for each new reason. After that it stays as the user leaves it: it must not close while
+    the user is still changing things, only because the question is now answered."""
+    k = f"details_{state.command_no}"
+    reasons = {("question", q.field, q.text) for q in questions} | {("look", x) for x in (*d.missed, *d.notes)}
+    if reasons - state.checked:
+        state[k] = True
+    state.checked = state.checked | reasons
+    with st.expander("Change details", icon=":material/edit:", key=k, on_change="rerun"):
+        show_form(d)
+
+
 def show_search(s: Search) -> None:
     """The records a query or remove command found."""
     for note in s.notes:
@@ -266,8 +379,8 @@ def show_search(s: Search) -> None:
     show_missed(s.missed, s.table == "lists")
     if s.question:
         text, options = s.question
-        with st.container(border=True):
-            st.markdown(f"**{text}**")
+        with card("days"):
+            st.markdown(f":material/help: **{text}**")
             with st.container(horizontal=True):
                 for i, value in enumerate((*options, ANY_DAY)):
                     st.button(label(value).capitalize() if value == ANY_DAY else label(value),
@@ -284,11 +397,16 @@ def show_search(s: Search) -> None:
     if not found:
         st.info({"alarms": "No alarms found.", "events": "No events found.", "lists": "No lists found."}[s.table])
     elif s.removing:
-        show_remove(s, found)
+        with card("remove"):
+            show_remove(s, found)
     elif s.table == "lists":
-        show_lists(found)
+        show_lists(found, "found")
     else:
-        show_table(s.table, found)
+        coming, past = split_past(found)
+        show_records(s.table, coming, "found")
+        if past:
+            past_heading()
+            show_records(s.table, past, "found_past")
     st.button("Close", on_click=start, args=(None,))
 
 
@@ -312,8 +430,8 @@ def show_remove(s: Search, found: list[dict]) -> None:
     if not state.confirm:
         st.button("Delete ticked", on_click=ask_to_delete, args=(choices,), disabled=not ticked)
         return
-    with st.container(border=True):
-        st.markdown(f"**Delete {len(state.confirm)}? This cannot be undone.**")
+    with ask_box("delete"):
+        st.markdown(f":material/warning: **Delete {len(state.confirm)}? This cannot be undone.**")
         for _, text in state.confirm:
             st.text(text)
         with st.container(horizontal=True):
@@ -376,11 +494,17 @@ def voice_screen() -> None:
 
 
 def command_screen() -> None:
-    voice_screen()
-    with st.form("command", clear_on_submit=False):
-        said = st.text_input("Type a command in Telugu, English letters or a mix", key=f"said_{state.box}",
-                             placeholder="repu udayam 7 ki alarm pettu")
-        pressed = st.form_submit_button("Go", type="primary", on_click=state.update, kwargs={"heard": None})
+    with card("command"):
+        voice_screen()
+        with st.form("command", clear_on_submit=False, border=False):
+            with st.container(horizontal=True, vertical_alignment="bottom"):
+                said = st.text_input("Type a command in Telugu, English letters or a mix", key=f"said_{state.box}",
+                                     placeholder="repu udayam 7 ki alarm pettu")
+                pressed = st.form_submit_button("Go", type="primary", on_click=state.update, kwargs={"heard": None})
+        st.caption("Or start from an example. It only fills the box: check it, then press Go.")
+        with st.container(horizontal=True, gap="xsmall"):
+            for i, example in enumerate(EXAMPLES):
+                st.button(example, key=f"example_{i}", on_click=use_example, args=(example,), size="small", wrap=True)
     if pressed:
         go(said.strip())
 
@@ -389,55 +513,87 @@ def command_screen() -> None:
         getattr(st, kind)(text)
     if state.search:
         show_search(state.search)
-    d = state.draft
-    if d is None:
-        return
-    for note in d.notes:
-        st.info(note)
-    show_missed(d.missed, d.intent == "lists_createoradd")
-    questions = open_questions(d, datetime.now(), list_names())
-    show_questions(d, questions)
-    show_form(d)
-    with st.container(horizontal=True):
-        st.button("Save", type="primary", on_click=save, disabled=bool(questions))
-        st.button("Cancel", on_click=start, args=(None,))
-    if questions:
-        st.caption("Save turns on when every question is answered.")
+    if state.draft:
+        show_result(state.draft)
 
 
-def show_table(table: str, records: list[dict]) -> None:
-    st.table([{**({"Event": r["title"]} if table == "events" else {}),
-               "Date": label(r["date"]) if r["date"] else "",
-               "Time": label(r["time"]) if r["time"] else "All day",
-               "Repeat": label(r["repeat"]),
-               **({"People": r["people"] or "", "Place": r["place"] or ""} if table == "events" else {}),
-               "You said": r["said"]} for r in records])
+def is_past(r: dict, now: datetime) -> bool:
+    """Is this alarm or event over? A repeating one never is. An all-day event lasts until its day ends."""
+    if r["repeat"] or r["date"] is None:
+        return False
+    return r["date"] < now.date() or (r["date"] == now.date() and r["time"] is not None and r["time"] <= now.time())
 
 
-def show_lists(lists: list[dict]) -> None:
-    for x in lists:
-        with st.container(border=True):
-            st.text(x["name"])
-            if x["items"]:
-                st.table([{"Item": i["item"]} for i in x["items"]])
-            else:
-                st.caption("This list is empty.")
+def split_past(records: list[dict]) -> tuple[list[dict], list[dict]]:
+    """(coming up, past). The past ones start with the latest."""
+    now = datetime.now()
+    return [r for r in records if not is_past(r, now)], [r for r in records if is_past(r, now)][::-1]
+
+
+def past_heading() -> None:
+    st.subheader("Past", icon=":material/history:", anchor=False)
+
+
+def show_record(table: str, r: dict, where: str) -> None:
+    """One alarm or event as a card. where: the part of the page, because each card needs its own name."""
+    day, at = label(r["date"]) if r["date"] else "", label(r["time"]) if r["time"] else "All day"
+    if day and r["repeat"]:
+        day = f"From {day}"  # the first day of something that repeats
+    with card(f"{where}_{table}_{r['id']}", height="stretch", gap="xsmall"):
+        if table == "events":
+            st.markdown(f":material/event: **{plain(r['title'])}**")
+            st.markdown(plain(", ".join(x for x in (day, at) if x)))
+        else:
+            st.markdown(f":material/alarm: **{plain(at)}**")
+            if day:
+                st.markdown(plain(day))
+        if r["repeat"]:
+            st.markdown(f":material/repeat: {plain(label(r['repeat']))}")
+        for icon, value in (("group", r["people"]), ("location_on", r["place"])) if table == "events" else ():
+            if value:
+                st.markdown(f":material/{icon}: {plain(value)}")
+        st.caption(f"You said: {plain(r['said'])}")
+
+
+def show_records(table: str, records: list[dict], where: str) -> None:
+    with st.grid("auto", min_column_width=240):
+        for r in records:
+            show_record(table, r, where)
+
+
+def show_lists(lists: list[dict], where: str) -> None:
+    with st.grid("auto", min_column_width=240):
+        for x in lists:
+            with card(f"{where}_list_{x['id']}", height="stretch", gap="xsmall"):
+                st.markdown(f":material/checklist: **{plain(x['name'])}**")
+                if x["items"]:
+                    st.markdown("\n".join(f"- {plain(i['item'])}" for i in x["items"]))
+                else:
+                    st.caption("This list is empty.")
 
 
 def saved_screen() -> None:
-    for table, title in (("alarms", "Alarms"), ("events", "Events")):
-        st.subheader(title)
-        records = storage.all_records(SETTINGS.database, table)
-        if records:
-            show_table(table, records)
+    past = []
+    for table, title, icon, empty in (
+            ("alarms", "Alarms", ":material/alarm:", 'No alarms coming up. Try: "repu udayam 6 ki alarm pettu"'),
+            ("events", "Events", ":material/event:", 'No events coming up. Try: "friday doctor appointment add cheyi"')):
+        st.subheader(title, icon=icon, anchor=False)
+        coming, over = split_past(storage.all_records(SETTINGS.database, table))
+        if coming:
+            show_records(table, coming, "saved")
         else:
-            st.caption("Nothing saved yet.")
-    st.subheader("Lists")
-    lists = storage.all_lists(SETTINGS.database)
-    if lists:
-        show_lists(lists)
+            st.caption(empty)
+        if over:
+            past.append((table, over))
+    st.subheader("Lists", icon=":material/checklist:", anchor=False)
+    if lists := storage.all_lists(SETTINGS.database):
+        show_lists(lists, "saved")
     else:
-        st.caption("Nothing saved yet.")
+        st.caption('No lists yet. Try: "shopping list lo bread add cheyi"')
+    if past:  # closed, so that what is coming up stays easy to see
+        with st.expander(f"Past ({sum(len(records) for _, records in past)})", icon=":material/history:"):
+            for table, records in past:
+                show_records(table, records, "past")
 
 
 def load_model() -> None:
@@ -454,9 +610,9 @@ def load_model() -> None:
 
 def main() -> None:
     st.set_page_config(page_title="Telugu Assistant", page_icon=":material/alarm:")
-    st.title("Telugu Assistant")
-    st.caption("Alarms are saved, but they do not ring.")
-    command, saved = st.tabs(["Command", "Saved"])
+    st.html(CARD_STYLE)
+    header()
+    command, saved = st.tabs([":material/mic: Command", ":material/bookmark: Saved"])
     with command:
         status = st.container()
         command_screen()

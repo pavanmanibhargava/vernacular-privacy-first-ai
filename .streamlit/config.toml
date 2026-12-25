@@ -8,3 +8,21 @@ gatherUsageStats = false  # send nothing to Streamlit
 [client]
 toolbarMode = "minimal"   # no Deploy button
 showErrorLinks = false    # no web links in error messages
+
+# Only [theme], without [theme.light] and [theme.dark], keeps the app light on every laptop.
+[theme]
+base = "light"
+primaryColor = "#0F766E"              # teal: main buttons, ticks, the chosen tab
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#FFFFFF"  # boxes to type in: white, so they stand out on the grey cards
+textColor = "#111827"                 # this dark, so the small grey text (60% of it) is still easy to read
+borderColor = "#D5DBDF"
+linkColor = "#0F766E"
+# Fonts that Windows already has, so nothing is downloaded. Segoe UI has no Telugu letters:
+# for those the browser takes the next font, Nirmala UI.
+font = "'Segoe UI', 'Nirmala UI', sans-serif"
+baseRadius = "0.5rem"                # rounder than this turns tick boxes into circles
+showWidgetBorder = true
+headingFontSizes = ["2rem", "1.5rem", "1.25rem", "1.1rem", "1rem", "1rem"]
+paddingTop = "1rem"
+paddingBottom = "3rem"
